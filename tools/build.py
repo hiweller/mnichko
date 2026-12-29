@@ -51,7 +51,7 @@ def main():
     # Once the sheet holds the added words (it has row S01), the sheet alone decides what is in the app.
     # The same rule and the same row clean-up are in template.html, for updating from inside the app.
     whole = any(r["id"] == "S01" for r in main_rows)
-    for r, extra in [(r, 0) for r in main_rows] + [(r, 1) for r in ([] if whole else added)]:
+    for r, extra in [(r, 0) for r in main_rows] + [(r, 1) for r in added if not whole or r["topic"].startswith("added ")]:
         if r["id"] not in seen:
             seen.add(r["id"])
             data.append({k: (r.get(k) or "").strip() for k in KEEP} | ({"x": 1} if extra else {}))

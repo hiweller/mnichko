@@ -23,6 +23,10 @@ Leave `id` and `type` empty in new rows. If you change the wording of a row that
 - Then open the app twice: the first time it downloads the new version, the second time it shows it.
 - A word without its own row can still be tapped, but shows no meaning. Give it a row and it will.
 
+## Phrases from the family
+
+Phrases go on the second tab of the sheet: English, Bulgarian and a note, with `___` for a blank. In the note, say what can go in the blank, or "anything". That tab is not read automatically. Now and then the new rows are checked, the blanks filled, matching nouns added, and the lot moved into `content/added-words.csv` as a section named after the month, such as `added december 2026`.
+
 ## Adding a recording
 
 1. Record one word or sentence per file on a phone.

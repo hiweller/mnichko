@@ -98,3 +98,55 @@ F08,Какво има за вечеря?,What's for dinner?,food,phrase,,,yes,
 F09,Много е вкусно!,It's delicious!,food,phrase,,,yes,
 F10,Да поръчаме пица!,Let's order pizza!,food,phrase,,,yes,
 C20,Котаракът пак иска ___.,The cat wants ___ again.,cat,template,#food,,yes,
+D01,Котаракът никога не е ял.,The cat has never eaten.,added december 2026,phrase,,,yes,
+D02,Котаракът никога не е бил хранен.,The cat has never been fed.,added december 2026,phrase,,,yes,
+D03,Котката открадна ___.,The cat stole ___.,added december 2026,template,сиренето=the cheese|тоалетната хартия=the toilet roll|ключовете ми=my keys|монета=a coin|маслото=the butter|чорапа ми=my sock|пилето=the chicken|дистанционното=the remote|боровинките=the blueberries|стола=the chair|вечерята ми=my dinner|метрото=the subway|сърцето ми=my heart,,yes,
+D04,Какво има в ___ ти?,What's in your ___?,added december 2026,template,устата=mouth|ръката=hand|джоба=pocket|чантата=bag|косата=hair,,yes,
+D05,Какво има по ___ ти?,What's on your ___?,added december 2026,template,лицето=face|ръката=hand|крака=leg|коляното=knee|носа=nose|косата=hair,ръка is both hand and arm,yes,
+D06,Как успя така да се омажеш?,How did you get so messy?,added december 2026,phrase,,,yes,
+D07,Защо си мокър?,Why are you wet? (to a male),added december 2026,phrase,,,yes,
+D08,Защо е мокър?,Why is he wet?,added december 2026,phrase,,,yes,
+D09,Защо е лепкав?,Why is he sticky?,added december 2026,phrase,,,yes,
+D10,Как стигна това тук?,How did this get here?,added december 2026,phrase,,,yes,
+D11,Какво имаш?,What do you have?,added december 2026,phrase,,,yes,
+D12,Не ме лъжи!,Don't lie to me!,added december 2026,phrase,,,yes,
+D13,Намажи ме с масло.,Butter me.,added december 2026,phrase,,,yes,
+D14,Дай ми маслото.,Give me the butter.,added december 2026,phrase,,,yes,
+D15,"Дай ми маслото, говедо!","Give me the butter, asshole!",added december 2026,phrase,,говедо is literally a cow or ox,yes,
+D16,Спри да ближеш мазнина!,Stop licking grease!,added december 2026,phrase,,,yes,
+D17,Ял ли е?,Has he eaten?,added december 2026,phrase,,,yes,
+D18,Нахраних котката.,I have fed the cat.,added december 2026,phrase,,,yes,
+D19,Погледни ме!,Look at me!,added december 2026,phrase,,,yes,
+D20,Погледни ме: нахраних котката.,Look at me: I have fed the cat.,added december 2026,phrase,,,yes,
+D21,Кой е Кейпър?,Who is Caper?,added december 2026,phrase,,,yes,
+D22,Махай се!,Get out of here!,added december 2026,phrase,,,yes,
+D23,Какво правиш?,What are you doing? / What's up?,added december 2026,phrase,,,yes,
+D24,Отивам на работа.,I'm going to work.,added december 2026,phrase,,,yes,
+D25,Метрото не работи.,The subway is broken.,added december 2026,phrase,,,yes,
+D26,Има закъснения до двадесет минути по Червената линия.,There are delays of up to 20 minutes on the Red Line.,added december 2026,phrase,,,yes,
+D27,Как се казва това на български?,How do you say this in Bulgarian?,added december 2026,phrase,,,yes,
+D28,Ще освобождавам други народи.,I will free other people.,added december 2026,phrase,,"A Bulgarian national hero, asked what he would do once Bulgaria was free",yes,
+D29,"Акъл море, глава ___.","Knowledge is ocean, head is ___.",added december 2026,template,шамандура=a buoy|тухла=a brick,,yes,
+D30,гадно,gross,added december 2026,word,,,yes,га́дно
+D31,манджа,meal,added december 2026,word,,,yes,ма́нджа
+D32,клюкарки,gossips (women),added december 2026,word,,,yes,клюка́рки
+D33,говедо,"jackass (literally: cow, ox)",added december 2026,word,,,yes,гове́до
+D34,стол,chair,added december 2026,word,,,yes,стол
+D35,ръка,"hand, arm",added december 2026,word,,,yes,ръка́
+D36,уста,mouth,added december 2026,word,,,yes,уста́
+D37,лице,face,added december 2026,word,,,yes,лице́
+D38,крак,"leg, foot",added december 2026,word,,,yes,крак
+D39,коляно,knee,added december 2026,word,,,yes,коля́но
+D40,нос,nose,added december 2026,word,,,yes,нос
+D41,коса,hair,added december 2026,word,,,yes,коса́
+D42,джоб,pocket,added december 2026,word,,,yes,джоб
+D43,чанта,bag,added december 2026,word,,,yes,ча́нта
+D44,ключ,key,added december 2026,word,,,yes,ключ
+D45,монета,coin,added december 2026,word,,,yes,моне́та
+D46,чорап,sock,added december 2026,word,,,yes,чора́п
+D47,дистанционно,remote control,added december 2026,word,,,yes,дистанцио́нно
+D48,сърце,heart,added december 2026,word,,,yes,сърце́
+D49,метро,subway,added december 2026,word,,,yes,метро́
+D50,тухла,brick,added december 2026,word,,,yes,ту́хла
+D51,шамандура,buoy,added december 2026,word,,,yes,шаманду́ра
+D52,мазнина,grease,added december 2026,word,,,yes,мазнина́

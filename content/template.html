@@ -197,7 +197,7 @@ function readSheet(text){
   }
   if(!rows.length)throw new Error('empty');
   // Words drafted here are kept until the sheet has them too
-  return seen.has('S01')?rows:[...rows,...DATA.filter(d=>d.x&&!seen.has(d.id))];
+  return[...rows,...DATA.filter(d=>d.x&&!seen.has(d.id)&&(!seen.has('S01')||d.topic.startsWith('added ')))];
 }
 let sheetAt=0;
 {let rows=DATA;
@@ -218,7 +218,10 @@ async function refreshSheet(){
 }
 const isSame=r=>r.topic==='soundalikes';
 const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котаракът'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'food',n:'Food',bg:'Храна'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
-const topicList=()=>{const k=new Set(TOPICS.map(t=>t.k));const extra=uniq(ITEMS.map(r=>r.topic)).filter(t=>t&&!k.has(t)).map(t=>({k:t,n:t[0].toUpperCase()+t.slice(1),bg:''}));return TOPICS.filter(t=>ITEMS.some(r=>r.topic===t.k)).concat(extra)};
+// A section called "added <month> <year>" is a batch of new rows. The newest batch comes first.
+const MONTHS=[['january','януари'],['february','февруари'],['march','март'],['april','април'],['may','май'],['june','юни'],['july','юли'],['august','август'],['september','септември'],['october','октомври'],['november','ноември'],['december','декември']];
+function batch(t){const m=/^added (\w+) (\d{4})$/.exec(t),i=m?MONTHS.findIndex(x=>x[0]===m[1]):-1;return i<0?null:{k:t,at:m[2]*12+i,n:`Added ${m[1][0].toUpperCase()+m[1].slice(1)} ${m[2]}`,bg:`Добавени през ${MONTHS[i][1]} ${m[2]}`}}
+const topicList=()=>{const k=new Set(TOPICS.map(t=>t.k)),extra=uniq(ITEMS.map(r=>r.topic)).filter(t=>t&&!k.has(t)),B=extra.map(batch).filter(Boolean).sort((a,b)=>b.at-a.at);return[...B,...TOPICS.filter(t=>ITEMS.some(r=>r.topic===t.k)),...extra.filter(t=>!batch(t)).map(t=>({k:t,n:t[0].toUpperCase()+t.slice(1),bg:''}))]};
 const FONTS=[{f:"'Sofia Sans'",n:'Sofia Sans'},{f:"'PT Serif'",n:'PT Serif'},{f:"'Lora'",n:'Lora italic',i:1},{f:"'Comfortaa'",n:'Comfortaa'},{f:"'PT Mono'",n:'PT Mono'},{f:"'Lobster'",n:'Lobster'},{f:"'Caveat'",n:'Caveat',h:1},{f:"'Bad Script'",n:'Bad Script',h:1},{f:"'Marck Script'",n:'Marck Script',h:1}];
 const HAND=[2,5,6,7,8];
 const fs=i=>{const F=FONTS[i]||FONTS[0];return `font-family:${F.f},serif;font-style:${F.i?'italic':'normal'}`};
@@ -612,7 +615,7 @@ function homeHTML(){
   <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="start" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
   <p class="note">${X('“Remembered” means you got it right after at least a day away. Repeating a card on the same day doesn’t count.','„Запомнени“ са картите, които знаеш поне ден по-късно. Повторенията в същия ден не се броят.')}</p>
   <section id="settings">${settingsHTML()}</section>
-  <p class="note">${X('Draft content, not yet checked by a native speaker. Progress is saved in this browser only.','Съдържанието е чернова и още не е проверено. Напредъкът се пази само в този браузър.')}</p>`;
+  <p class="note">${X('Progress is saved in this browser only.','Напредъкът се пази само в този браузър.')}</p>`;
 }
 const dots=id=>{const h=P.items[id]?.h||[];return h.length?`<span class="dots" role="img" aria-label="${h.filter(x=>x).length} of the last ${h.length} right">${h.map(x=>x?'<i class="y">✓</i>':'<i class="n">✕</i>').join('')}</span>`:''};
 const itemRow=r=>`<li><div><b>${r.type==='letter'?esc(r.bulgarian):tap(r.bulgarian)}</b>${r.type==='letter'?'':` ${tr(r.bulgarian)}`}<small>${esc(r.english)}</small></div>${dots(r.id)}</li>`;
