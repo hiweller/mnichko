@@ -226,7 +226,7 @@ async function refreshSheet(){
   catch(e){pasteBox=true;sheetNote='';refreshHome()}
 }
 const isSame=r=>r.topic==='soundalikes';
-const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'food',n:'Food',bg:'Храна'},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котката'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
+const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'pronouns',n:'Pronouns & verbs',bg:'Местоимения и глаголи',d:['I, you, she… and what changes with them','Аз, ти, тя… и какво се променя']},{k:'app',n:'This app',bg:'Приложението',d:['The buttons and questions you see here','Бутоните и въпросите тук']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'food',n:'Food',bg:'Храна'},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котката'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
 // A section called "added <month> <year>" is a batch of new rows. They come after the basics, oldest first.
 const MONTHS=[['january','януари'],['february','февруари'],['march','март'],['april','април'],['may','май'],['june','юни'],['july','юли'],['august','август'],['september','септември'],['october','октомври'],['november','ноември'],['december','декември']];
 function batch(t){const m=/^added (\w+) (\d{4})$/.exec(t),i=m?MONTHS.findIndex(x=>x[0]===m[1]):-1;return i<0?null:{k:t,at:m[2]*12+i,n:`Added ${m[1][0].toUpperCase()+m[1].slice(1)} ${m[2]}`,bg:`Добавени през ${MONTHS[i][1]} ${m[2]}`}}
@@ -244,7 +244,7 @@ const upper=x=>x.bulgarian.split(' ')[0];
 const snd=x=>lower(x)==='ь'?X('only softens','само смекчава'):x.english.split(/[\s(—]/)[0];
 
 // ---------- pronunciation ----------
-const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'uh',ь:'y',ю:'yu',я:'ya'};
+const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'uh',ь:'y',ю:'yu',я:'ya',ѝ:'i'};
 const plain=t=>[...t.toLowerCase().replace(/[.!?,]/g,'')].map(c=>TR[c]??c).join('');
 const trWord=w=>{const s=GLOSS[w.toLowerCase()]?.[0]||w.toLowerCase();return [...s].map((c,i,a)=>c==='\u0301'?'':a[i+1]==='\u0301'?`<b>${TR[c]??c}</b>`:esc(TR[c]??c)).join('')};
 const tr=t=>`<span class="tr" lang="en">${esc(t).replace(WORD,trWord)}</span>`;
@@ -320,7 +320,7 @@ const clipOf=t=>clips[norm(t)];
 const canSpeak=()=>!quiet&&(hasClips()||!!voice);
 const can=t=>canSpeak()&&!!(voice||clipOf(t));
 // A phone voice announces a lone character ("capital letter D"), so it never gets one
-const spoken=t=>{const w=norm(t);if([...w].length!==1)return t;return w==='й'?'и кратко':w==='ь'?'ер малък':'аеиоуъюя'.includes(w)?`${w}, ${w}`:w+'ъ'};
+const spoken=t=>{const w=norm(t);if([...w].length!==1)return t;return w==='й'?'и кратко':w==='ь'?'ер малък':w==='ѝ'?'и, и':'аеиоуъюя'.includes(w)?`${w}, ${w}`:w+'ъ'};
 const findVoice=()=>{try{const v=speechSynthesis.getVoices().filter(v=>/^bg/i.test(v.lang));voice=v.find(x=>x.localService)||v[0]||null}catch(e){voice=null}};
 function refreshHome(){const a=$('#prac'),b=$('#settings');if(a)a.innerHTML=pracHTML();if(b){const open=b.querySelector('details')?.open;b.innerHTML=settingsHTML();if(open)b.querySelector('details').open=true}}
 findVoice();
@@ -390,7 +390,8 @@ const ready=r=>needs(r).every(started);
 // Words only, sentences only, or both. A section's words are its own word cards plus the words its sentences are built from.
 let scope='all';
 try{const v=localStorage.getItem('mnichko-scope');if(v==='words'||v==='sentences')scope=v}catch(e){}
-const DRILL=['alphabet','soundalikes','words'];
+// Taught in the order of the sheet
+const DRILL=['alphabet','soundalikes','words','pronouns','app'];
 const wordsOf=t=>{const own=ITEMS.filter(r=>r.topic===t),ids=new Set(own.filter(sentence).flatMap(needs));return ITEMS.filter(r=>r.type==='word'&&(r.topic===t||ids.has(r.id)))};
 function pool(topic){
   if(DRILL.includes(topic))return ITEMS.filter(r=>r.topic===topic);
@@ -405,7 +406,7 @@ function newCards(topic,n){
   // Inside a section: the words of the next sentence first, then the sentence
   if(topic)return uniq([...un.filter(sentence).flatMap(f=>[...needs(f).map(id=>BY[id]).filter(x=>un.includes(x)),f]),...un]).slice(0,n);
   const L=un.filter(r=>r.type==='letter'),A=un.filter(isSame);
-  const W=un.filter(r=>r.type==='word'&&!isSame(r));
+  const rank=topicList().map(t=>t.k),W=un.filter(r=>r.type==='word'&&!isSame(r)).sort((a,b)=>rank.indexOf(a.topic)-rank.indexOf(b.topic));
   const groups=topicList().map(t=>un.filter(r=>r.topic===t.k&&sentence(r)&&(ready(r)||scope==='sentences'))).filter(g=>g.length);
   const F=[];for(let i=0;groups.some(g=>i<g.length);i++)groups.forEach(g=>{if(g[i])F.push(g[i])});
   F.sort((a,b)=>parts(a).length-parts(b).length);

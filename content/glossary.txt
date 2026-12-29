@@ -19,7 +19,7 @@
 са́ми|Sami
 е|is
 ли́псвате|you are missed (plural)
-ни|us, to us
+ни|us, to us; after a thing: our
 оби́чаме|we love|обичам
 чу́вате|you hear (plural)|чувам
 ли|turns the sentence into a question
@@ -67,19 +67,19 @@
 ка́зва|says
 била́|was, has been (she)
 тя|she
-те|you (one person, as in "I love you")
+те|they; also you (as in "I love you")
 и|and; also
 аз|I
 сла́дка|sweet, cute (to a woman)|сладък
 смешни́к|goofball
-ти|you (one person)
+ти|you (one person); after a thing: your
 невъзмо́жен|impossible
 глу́пчо|silly one
 сма́чкам|I squish
 изя́м|I eat up
 гу́шни|cuddle, hug
 ли́псваш|you are missed
-ми|me, to me, my
+ми|me, to me; after a thing: my
 скъ́пи|dear (to a man)
 скъ́па|dear (to a woman)
 сла́дки|sweet (several)|сладък
@@ -200,3 +200,123 @@
 хра́нена|fed (female)
 освобожда́ваш|(you) free
 освобожда́ва|(he, she) frees
+бу́ква|letter
+ви́диш|(you) see
+ни́е|we
+ви́е|you (several people, or polite)
+виж|see, look
+вклю́чен|on, switched on
+изклю́чен|off, switched off
+вси́чки|all
+въ́рнеш|(you) go back
+върни́|bring back
+вя́рно|correct
+ги|them
+глас|voice
+го|it, him
+гото́во|done, ready
+гре́шки|mistakes
+дво́йките|the pairs
+докосни́|tap, touch
+допълни́|fill in
+ду́ма|word
+ду́ми|words
+ду́мите|the words
+еди́н|one, a
+ези́к|language
+запази́|save
+запо́мнени|remembered
+звук|sound
+звука́|the sound|звук
+звучи́|sounds
+значе́ние|meaning
+значе́нието|the meaning|значение
+зна́чи|means
+избери́|pick, choose
+изрече́ние|sentence
+изрече́ния|sentences
+изтри́й|erase
+и́ли|or
+им|them, to them; after a thing: their
+какъ́в|what kind of, which
+ко́да|the code
+кое́|which
+копи́рай|copy
+коя́|which
+към|to, towards
+ле́пкава|sticky (female)
+ле́пкави|sticky (several)
+ли́псващата|the missing
+ме́сец|month
+моде́л|pattern, model
+му|him, to him; after a thing: his
+накра́я|at the end
+напи́са|typed, wrote
+напи́саното|what is written
+напиши́|type, write
+напре́дъка|the progress
+настро́йки|settings
+нача́ло|home, beginning
+незапо́чнати|not started
+не́я|it, her
+нов|new
+но́ва|new
+обнови́|update
+опи́тай|try
+освобожда́ваме|(we) free
+освобожда́ват|(they) free
+освобожда́вате|(you, several) free
+отвори́|open
+о́тговор|answer
+откра́днах|(I) stole
+откра́днаха|(they) stole
+откра́днахме|(we) stole
+откра́днахте|(you, several) stole
+пи́сане|typing, writing
+подреди́|put in order
+подска́зка|hint
+попра́ви|fixed
+потърси́|look for
+по́черк|handwriting
+по́черка|the handwriting|почерк
+почти́|almost
+появи́|appear
+прибери́|put away
+приложе́нието|the app
+провери́|check
+продължи́|continue
+произноше́ние|pronunciation
+пропусни́|skip
+прочети́|read
+разбра́х|got it, (I) understood
+ра́злика|difference
+рунд|round
+са|are (they)
+са́мо|only
+свържи́|match, connect
+свъ́рзване|matching
+сега́|now
+се́дмица|week
+си́нята|the blue
+след|after
+слу́шай|listen
+слу́шане|listening
+сме|are (we)
+старт|start
+съвсе́м|quite, completely
+със|with
+табли́цата|the sheet, the table
+та́зи|this
+теб|you
+те́ма|topic
+то|it
+то́зи|this
+тру́дни|hard, difficult
+упражни́|practise
+упражня́ваш|(you) practise
+усво́ена|mastered
+у́чиш|(you) learn
+фра́за|phrase
+чу|heard
+чу́еш|(you) hear
+ѝ|her, to her; after a thing: her
