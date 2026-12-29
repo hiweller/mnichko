@@ -128,7 +128,7 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;padding:10px;border:1.5
 .ph{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}.ph h2{margin:0}
 .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.kind{border:1.5px solid var(--line);border-radius:14px;background:transparent;text-align:left;padding:10px 12px;min-height:64px}.kind b,.kind small{display:block}.kind small{color:var(--mute);font-size:14px;line-height:1.3}.kind.on{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}.kind:disabled{opacity:.5}
 a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}#settings{margin-top:34px;border-top:1px solid var(--line);padding-top:4px}#settings h3{margin:20px 0 2px}#settings .row{margin:8px 0}#settings textarea{display:block}
-.kind[data-k=""]{grid-column:1/-1;min-height:52px}.scope{margin:12px 0 4px}.scope .ghost{padding:8px 12px}
+.kind:last-child:nth-child(even){grid-column:1/-1}.kind[data-k=""]{grid-column:1/-1;min-height:52px}.scope{margin:12px 0 4px}.scope .ghost{padding:8px 12px}
 .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pair{min-height:72px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-size:19px;line-height:1.25;display:grid;place-items:center;text-align:center;overflow-wrap:anywhere}.pair svg{color:var(--acc);width:32px;height:32px}
 .pair.sel{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}.pair.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg));opacity:.75}.pair.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
 </style>
@@ -417,31 +417,49 @@ function newCards(topic,n){
   return out;
 }
 // Kinds of practice she can choose between. With none chosen, a round mixes everything.
-const GROUPS=[{k:'hear',n:['Listening','Слушане'],d:['Hear it, pick the word or meaning','Чуй и избери думата или значението']},{k:'sound',n:['Sounding out','Произношение'],d:['Letters and written pronunciation','Букви и как се изговарят']},{k:'hand',n:['Handwriting','Почерк'],d:['Whole words in different hands','Цели думи с различен почерк']},{k:'mean',n:['Meaning','Значение'],d:['Match Bulgarian and English','Свържи български и английски']},{k:'make',n:['Building sentences','Изречения'],d:['Fill blanks, order words, type','Допълни, подреди, напиши']},{k:'pair',n:['Matching','Свързване'],d:['Pair up words, meanings and sounds','Свържи думи, значения и звуци']}];
-const GROUP={listen:'hear',dictate:'hear',lhear:'hear',lsound:'sound',lpick:'sound',sound:'sound',hand:'hand',lword:'hand',read:'mean',recall:'mean',tread:'mean',slot:'make',tiles:'make',type:'make'};
+const GROUPS=[{k:'hear',n:['Listening','Слушане'],d:['Hear it, pick the word or meaning','Чуй и избери думата или значението']},{k:'sound',n:['Sounding out','Произношение'],d:['Letters and written pronunciation','Букви и как се изговарят']},{k:'hand',n:['Handwriting','Почерк'],d:['Whole words in different hands','Цели думи с различен почерк']},{k:'mean',n:['Meaning','Значение'],d:['Match Bulgarian and English','Свържи български и английски']},{k:'make',n:['Building sentences','Изречения'],d:['Fill blanks, order words','Допълни и подреди']},{k:'type',n:['Typing','Писане'],d:['Short answers on your Bulgarian keyboard','Кратки отговори с българска клавиатура']},{k:'pair',n:['Matching','Свързване'],d:['Pair up words, meanings and sounds','Свържи думи, значения и звуци']}];
+const GROUP={listen:'hear',dictate:'hear',lhear:'hear',lsound:'sound',lpick:'sound',sound:'sound',hand:'hand',lword:'hand',read:'mean',recall:'mean',tread:'mean',slot:'make',tiles:'make',type:'type',copy:'type',gap:'type'};
 let picks=[];
 try{const v=JSON.parse(localStorage.getItem('mnichko-kinds'));if(Array.isArray(v))picks=v.filter(x=>GROUPS.some(g=>g.k===x))}catch(e){}
 const chosen=()=>picks.filter(k=>k!=='hear'||canSpeak());
 // Matching works on several cards at once, so it is handled apart from the one-card kinds
 const single=()=>chosen().filter(k=>k!=='pair');
 const speakOf=r=>r.type==='letter'?lower(r):r.bulgarian;
+// Typing: copy a word you can see, fill in one word of a sentence, or type the whole thing from its meaning
+const TYPED=['copy','gap','type'];
+const gapWords=r=>(r.bulgarian.match(WORD)||[]).filter((w,i,a)=>w.length>2&&w.length<10&&a.length>2&&a.filter(x=>x.toLowerCase()===w.toLowerCase()).length===1);
+const typedKinds=r=>{const b=box(r.id);
+  if(r.type==='word')return[...(b<2&&!/\s/.test(r.bulgarian)&&r.bulgarian.length<=10?['copy']:[]),...(b>=1&&r.bulgarian.length<=18?['type']:[])];
+  if(r.type==='phrase')return b<1?[]:[...(gapWords(r).length?['gap']:[]),...(b>=2&&r.bulgarian.length<=18?['type']:[])];
+  return[]};
+const lettersMet=w=>[...w.toLowerCase()].every(c=>{const l=LETTERS.find(x=>lower(x)===c);return!l||started(l.id)});
+// In a mixed round: at most two short typing cards, never first, and only with letters she has met
+function addTyping(q){
+  let n=0;
+  for(const c of shuffle(q.slice(1))){
+    if(n===2)return;const r=BY[c.id];if(c.k==='meet'||c.k==='match'||!lettersMet(r.bulgarian))continue;
+    const k=typedKinds(r).filter(k=>k!=='copy'&&(k==='gap'||box(r.id)>=2));if(k.length){c.k=k[0];n++}
+  }
+  const at=q.map((c,i)=>({c,i,r:BY[c.id]})).filter(x=>x.c.k!=='meet'&&x.c.k!=='match'&&typedKinds(x.r).includes('copy')&&lettersMet(x.r.bulgarian));
+  shuffle(at).slice(0,2-n).sort((a,b)=>b.i-a.i).forEach(x=>q.splice(Math.min(q.filter(c=>c.k!=='match').length,x.i+2),0,{id:x.r.id,k:'copy'}));
+}
 function possible(r){
   const h=can(speakOf(r)),words=r.bulgarian.split(' ').length;
   if(r.type==='letter')return lower(r)==='ь'?['lsound','lword']:['lsound','lpick','lword',...(h?['lhear']:[])];
   if(r.type==='template')return['slot','tread'];
-  if(r.type==='word')return['read','sound','hand','recall',...(h?['dictate',...(isSame(r)?[]:['listen'])]:[]),...(box(r.id)>=2?['type']:[])];
-  return['read','recall',...(h?['listen','dictate']:[]),...(words>=3?['tiles']:[]),...(box(r.id)>=2&&r.bulgarian.length<=18?['type']:[])];
+  if(r.type==='word')return['read','sound','hand','recall',...(h?['dictate',...(isSame(r)?[]:['listen'])]:[]),...typedKinds(r)];
+  return['read','recall',...(h?['listen','dictate']:[]),...(words>=3?['tiles']:[]),...typedKinds(r)];
 }
 const groupOf=(k,r)=>k==='read'&&isSame(r)?'sound':GROUP[k];
 const allowed=r=>{const c=single(),p=possible(r);return c.length?p.filter(k=>c.includes(groupOf(k,r))):p};
 function kind(r,first){
-  if(single().length){const a=allowed(r);if(a.length)return a[rand(a.length)]}
+  if(single().length){let a=allowed(r);if(a.includes('type'))a=a.filter(k=>k!=='copy');if(a.length)return a[rand(a.length)]}
   const b=first?0:box(r.id),h=can(speakOf(r));let k;
   if(r.type==='letter')k=lower(r)==='ь'?['lsound']:b<1?['lsound','lpick']:['lsound','lpick','lword','lword',...(h?['lhear']:['lword'])];
   else if(r.type==='template')k=b<2?['slot']:['slot','slot','tread'];
   else if(isSame(r))k=first?['read']:b<1?['read','sound']:['sound','hand','hand','recall',...(h?['dictate']:[])];
-  else if(r.type==='word'){k=b<1?['read','sound']:['read','sound','hand','hand','recall'];if(h&&b>=1)k.push('listen','dictate');if(b>=3)k.push('type')}
-  else{k=['read'];if(b>=1)k.push('recall');if(h&&b>=1)k.push('listen','dictate');if(b>=2&&r.bulgarian.split(' ').length>=3)k.push('tiles','tiles');if(b>=3&&r.bulgarian.length<=18)k.push('type')}
+  else if(r.type==='word'){k=b<1?['read','sound']:['read','sound','hand','hand','recall'];if(h&&b>=1)k.push('listen','dictate')}
+  else{k=['read'];if(b>=1)k.push('recall');if(h&&b>=1)k.push('listen','dictate');if(b>=2&&r.bulgarian.split(' ').length>=3)k.push('tiles','tiles')}
   return k[rand(k.length)];
 }
 const pairEn=r=>r.type==='letter'?'“'+snd(r)+'”':r.english;
@@ -468,7 +486,7 @@ function buildPairs(topic){
 }
 function build(topic){
   if(chosen().length&&!single().length)return buildPairs(topic);
-  const now=Date.now(),SIZE=10;
+  const now=Date.now(),SIZE=single().join()==='type'?6:10;
   const back=carried().map(id=>BY[id]).filter(r=>allowed(r).length&&(scope==='all'||r.type==='letter'||sentence(r)===(scope==='sentences'))).slice(0,6);
   const seen=pool(topic).filter(r=>started(r.id)&&allowed(r).length&&!back.includes(r));
   const weak=seen.filter(r=>level(r.id)==='tricky').sort((a,b)=>misses(b.id)-misses(a.id)).slice(0,3);
@@ -482,6 +500,9 @@ function build(topic){
   news.forEach((r,i)=>{const at=Math.min(q.length,nb+i*3);
     if(isSame(r)){q.splice(at,0,{id:r.id,k:kind(r,true)});return}
     q.splice(at,0,{id:r.id,k:'meet'});q.splice(Math.min(q.length,at+2+rand(2)),0,{id:r.id,k:kind(r,true)})});
+  if(!single().length)addTyping(q);
+  // Typing picked along with other kinds stays under a third of the round
+  else if(single().length>1){let n=0;q.forEach(c=>{if(TYPED.includes(c.k)&&++n>3){const o=allowed(BY[c.id]).filter(k=>!TYPED.includes(k));if(o.length)c.k=o[rand(o.length)]}})}
   // A matching board rounds things off once enough cards have been met
   if(q.length&&(!chosen().length||chosen().includes('pair'))){const inQ=new Set(q.map(c=>c.id));q.push(...boards(urgent(pool(topic).filter(r=>pairable(r)&&started(r.id)&&!inQ.has(r.id)&&(topic||r.type!=='letter'))),chosen().length?2:1))}
   return q;
@@ -510,6 +531,7 @@ function prep(c){
   const r=BY[c.id],b=box(c.id);
   if(!can(speakOf(r)))c.k={listen:'read',dictate:'read',lhear:'lsound'}[c.k]||c.k;
   c.font=b>=2?rand(FONTS.length):0;
+  if(c.k==='gap'){const g=gapWords(r);c.w=g[rand(g.length)];c.gap=r.bulgarian.replace(c.w,'___')}
   if(r.type==='letter'){
     const ex=example(lower(r));c.ex=ex?ex.bulgarian:'';
     if(c.k==='lword'&&!ex)c.k='lsound';
@@ -562,6 +584,7 @@ const blank=t=>tap(t).replace('___','<span class="gap">___</span>');
 const sayBtn=()=>{const c=S.q[S.pos];return c&&can(speakText(c))?`<button class="say" data-act="say" aria-label="${X('Play audio','Чуй')}">${ICON}</button>`:''};
 // Choosing only marks an answer; Submit sends it. Where hearing a choice wouldn't give the answer away, choosing also says it.
 const audible=c=>c.k==='slot'||c.k==='recall';
+const typeBox=c=>`<input id="typed" lang="bg" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" value="${esc(c.val||'')}" ${S.fb?'disabled':''}>${c.hint?`<p class="hint">${esc(c.hint)}</p>`:`<p class="small">${X('Switch to your Bulgarian keyboard with the globe key.','Смени на българската клавиатура с бутона глобус.')}</p>`}${S.fb?'':`<button class="primary" data-act="typecheck">Провери</button><button class="ghost" style="width:100%;margin-top:10px" data-act="skip">${X('Not now, skip typing','Не сега, пропусни')}</button>`}`;
 const opts=c=>`<div class="opts${c.grid?' grid':''}">${c.opts.map((o,i)=>{const mine=c.pick===i,show=o.bg&&!c.grid&&(S.fb||(mine&&audible(c)));return `<button class="opt${S.fb?(o.ok?' right':mine?' miss':''):mine?' sel':''}" data-act="opt" data-i="${i}" aria-pressed="${mine}" ${o.bg?'':'lang="en"'} ${S.fb?'disabled':''}>${esc(o.t)}${show?`<small>${tr(o.t)}</small>`:''}</button>`}).join('')}</div>${S.fb?'':`<button class="primary" data-act="submit" ${c.pick==null?'disabled':''}>Провери</button>`}`;
 const hands=(t,l)=>`<div class="fonts">${[2,7,8,6,5,1].map(i=>`<div style="${fs(i)}">${l?mark(t,l):esc(t)}</div>`).join('')}</div>`;
 const mark=(w,l)=>{const i=w.toLowerCase().indexOf(l);return i<0?esc(w):esc(w.slice(0,i))+`<span class="hl">${esc(w[i])}</span>`+esc(w.slice(i+1))};
@@ -594,14 +617,16 @@ function cardHTML(c){
   case 'recall':return `<p class="lab">${X('How do you say…','Как се казва…')}</p><p class="enbig">${esc(r.english)}</p>${opts(c)}`;
   case 'slot':{const s=r.slots[c.s];return `<p class="lab">${X('Fill the blank','Допълни')}</p><p class="enbig">${esc(r.english).replace('___',`<b class="hl">${esc(s.en)}</b>`)}</p><div class="big">${blank(r.bulgarian)}</div>${S.fb?'':`<p class="small">${canSpeak()?X('Tap a choice to hear it.','Докосни отговор, за да го чуеш.'):X('Tap a choice to see how it sounds.','Докосни отговор, за да видиш как звучи.')}</p>`}${opts(c)}`}
   case 'tiles':return `<p class="lab">${X('Put the words in order','Подреди думите')}</p><p class="enbig">${esc(r.english)}</p><div class="built" aria-label="Your sentence">${c.placed.map((ti,k)=>`<button class="tile" data-act="untile" data-i="${k}" ${S.fb?'disabled':''}>${esc(c.tiles[ti])}</button>`).join('')}</div><div class="pool">${c.tiles.map((w,i)=>c.placed.includes(i)?'':`<button class="tile" data-act="tile" data-i="${i}">${esc(w)}</button>`).join('')}</div>${S.fb?'':`<button class="primary" data-act="check" ${c.placed.length<c.tiles.length?'disabled':''}>Провери</button>`}`;
-  case 'type':return `<p class="lab">${X('Type it in Bulgarian','Напиши го на български')}</p><p class="enbig">${esc(r.english)}</p><input id="typed" lang="bg" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" value="${esc(c.val||'')}" ${S.fb?'disabled':''}>${c.hint?`<p class="hint">${esc(c.hint)}</p>`:`<p class="small">${X('Switch to your Bulgarian keyboard with the globe key.','Смени на българската клавиатура с бутона глобус.')}</p>`}${S.fb?'':`<button class="primary" data-act="typecheck">Провери</button><button class="ghost" style="width:100%;margin-top:10px" data-act="skip">${X('Not now, skip typing','Не сега, пропусни')}</button>`}`;
+  case 'type':return `<p class="lab">${X('Type it in Bulgarian','Напиши го на български')}</p><p class="enbig">${esc(r.english)}</p>${typeBox(c)}`;
+  case 'gap':return `<p class="lab">${X('Type the missing word','Напиши липсващата дума')}</p><p class="enbig">${esc(r.english)}</p><div class="big">${blank(c.gap)}</div>${typeBox(c)}`;
+  case 'copy':return `<p class="lab">${X('Type this word','Напиши тази дума')}</p><div class="meet"><div class="big">${esc(r.bulgarian)}</div>${sp}</div><p class="en">${esc(r.english)}</p>${typeBox(c)}`;
   }
   return '';
 }
 function sheetHTML(){
   const f=S.fb,c=S.q[S.pos],a=ans(c),letter=BY[c.id].type==='letter';
   const title=f.peek&&f.res!=='wrong'?X('Correct, with a look-up','Вярно, с подсказка'):{right:X('Correct!','Вярно!'),almost:X('Almost! Counts as correct','Почти! Брои се за вярно'),wrong:X('Not quite','Не съвсем')}[f.res];
-  const note=f.res==='wrong'?`<p class="ansen">${S.retry?X('It will come up again in a moment.','Ще се появи пак след малко.'):X('You’ll come back to this one at the end.','Ще се върнеш към нея накрая.')}</p>`:'';
+  const note=f.res==='wrong'&&c.k!=='copy'?`<p class="ansen">${S.retry?X('It will come up again in a moment.','Ще се появи пак след малко.'):X('You’ll come back to this one at the end.','Ще се върнеш към нея накрая.')}</p>`:'';
   return `<div class="sheet ${f.res}" role="status"><div class="wrap"><p class="res">${title}</p>${note}${f.diff?`<p class="diff">${f.diff}</p>`:''}<div class="ansline"><div><p class="ansbg">${letter?esc(a.bg):tap(a.bg)}</p>${letter?'':`<p class="pron">${tr(a.bg)}</p>`}<p class="ansen">${esc(a.en)}</p></div>${sayBtn()}</div><button class="primary" data-act="next">Продължи</button></div></div>`;
 }
 
@@ -663,7 +688,7 @@ function render(){
   if(S.view==='session'){
     const c=prep(S.q[S.pos]);
     app.innerHTML=`<div class="top"><button class="quit" data-act="quit" aria-label="Stop session">✕</button><span class="bar"><i style="width:${Math.round(S.pos/S.q.length*100)}%"></i></span></div>${(c.back||S.retry)&&c.k!=='meet'?`<p class="again">${X('One you missed','Тази я сгреши')}</p>`:''}<section>${cardHTML(c)}</section>${S.fb?sheetHTML():''}`;
-    if(c.k==='type'&&!S.fb){const i=$('#typed');try{i&&i.focus()}catch(e){}}
+    if(TYPED.includes(c.k)&&!S.fb){const i=$('#typed');try{i&&i.focus()}catch(e){}}
   }else app.innerHTML={home:homeHTML,topic:topicHTML,find:findHTML,done:doneHTML}[S.view]();
 }
 function go(view,o={}){S={...S,view,fb:null,msg:'',...o};window.scrollTo(0,0);render()}
@@ -676,12 +701,14 @@ function retryMissed(){
   const q=shuffle(S.missed.filter(id=>P.carry.includes(id))).map(id=>({id,k:S.kinds?.[id]||kind(BY[id])}));
   go('session',{q,pos:0,retry:true});autoSay();
 }
-function autoSay(){if(S.view!=='session')return;const c=S.q[S.pos];if(['meet','listen','dictate','lhear','lpick'].includes(c.k))say(speakText(c))}
+function autoSay(){if(S.view!=='session')return;const c=S.q[S.pos];if(['meet','listen','dictate','lhear','lpick','copy'].includes(c.k))say(speakText(c))}
 function advance(){S.pos++;S.fb=null;if(S.pos>=S.q.length)S.view='done';window.scrollTo(0,0);render();autoSay()}
 function finish(res){
   const c=S.q[S.pos],peek=!!c.peek;
   if(peek&&res==='right')res='almost';
   if(!S.retry)S[res]++;
+  // Copying a word is keyboard practice: it can start a card, but never moves it on or back
+  if(c.k==='copy'){if(!started(c.id))grade(c.id,'almost');S.fb={res,peek:false,diff:c.diff||''};render();say(speakText(c));return}
   grade(c.id,res,S.retry);
   if(res==='wrong'){
     if(S.retry)S.q.push({id:c.id,k:c.k});
@@ -694,7 +721,7 @@ function checkTyped(){
   if(!raw.trim())return;
   c.val=raw;
   if(/[a-z]/i.test(raw)&&!/[\u0400-\u04FF]/.test(raw)){c.hint=X('Those look like English letters. Switch to your Bulgarian keyboard with the globe key and try again.','Това са английски букви. Смени клавиатурата с бутона глобус и опитай пак.');render();return}
-  const e=norm(BY[c.id].bulgarian),D=diff(norm(raw),e),tol=e.length>8?2:1;
+  const e=norm(c.k==='gap'?c.w:BY[c.id].bulgarian),D=diff(norm(raw),e),tol=e.length>8?2:1;
   const res=D.d===0?'right':D.d<=tol?'almost':'wrong';
   c.diff=res==='right'?'':res==='almost'?`${X('You typed','Ти написа')}: ${esc(raw)}<br>${X('Difference','Разлика')}: ${D.html}`:`${X('You typed','Ти написа')}: ${esc(raw)}`;
   finish(res);
@@ -760,7 +787,7 @@ document.addEventListener('click',e=>{
   if(act==='untile'){c.placed.splice(+b.dataset.i,1);render();return}
   if(act==='check'){const built=c.placed.map(i=>c.tiles[i]).join(' '),exp=BY[c.id].bulgarian;finish(built===exp?'right':'wrong');return}
   if(act==='typecheck'){checkTyped();return}
-  if(act==='skip'){S.q.splice(S.pos,1);S.pos--;advance();return}
+  if(act==='skip'){if(single().join()!=='type')S.q=S.q.filter((x,i)=>i<=S.pos||!TYPED.includes(x.k));S.q.splice(S.pos,1);S.pos--;advance();return}
 });
 document.addEventListener('input',e=>{if(e.target.id==='find'){S.find=e.target.value;$('#found').innerHTML=findRows(S.find)}else if(e.target.id==='typed')S.q[S.pos].val=e.target.value});
 document.addEventListener('scroll',closePop,{passive:true});
