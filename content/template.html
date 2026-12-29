@@ -226,7 +226,7 @@ async function refreshSheet(){
   catch(e){pasteBox=true;sheetNote='';refreshHome()}
 }
 const isSame=r=>r.topic==='soundalikes';
-const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'food',n:'Food',bg:'Храна'},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котаракът'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
+const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'food',n:'Food',bg:'Храна'},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котката'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
 // A section called "added <month> <year>" is a batch of new rows. They come after the basics, oldest first.
 const MONTHS=[['january','януари'],['february','февруари'],['march','март'],['april','април'],['may','май'],['june','юни'],['july','юли'],['august','август'],['september','септември'],['october','октомври'],['november','ноември'],['december','декември']];
 function batch(t){const m=/^added (\w+) (\d{4})$/.exec(t),i=m?MONTHS.findIndex(x=>x[0]===m[1]):-1;return i<0?null:{k:t,at:m[2]*12+i,n:`Added ${m[1][0].toUpperCase()+m[1].slice(1)} ${m[2]}`,bg:`Добавени през ${MONTHS[i][1]} ${m[2]}`}}
