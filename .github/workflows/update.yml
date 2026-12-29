@@ -1,0 +1,56 @@
+name: Update the app
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 9 * * *" # once a day, to pick up new rows in the sheet
+  workflow_dispatch: # the "Run workflow" button
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v6
+        with:
+          path: voice
+          key: dimitar-medium-1
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q piper-tts==1.9.3 numpy
+          mkdir -p voice && cd voice
+          base=https://huggingface.co/rhasspy/piper-voices/resolve/main/bg/bg_BG/dimitar/medium
+          for f in bg_BG-dimitar-medium.onnx bg_BG-dimitar-medium.onnx.json; do
+            [ -s "$f" ] || curl -fsSL -o "$f" "$base/$f"
+          done
+      - name: Words, recordings and audio
+        run: |
+          python tools/fetch_sheet.py
+          python tools/build.py content/sheet.csv /tmp/page.html
+          python tools/add_recordings.py
+          python tools/make_clips.py /tmp/page.html voice/bg_BG-dimitar-medium.onnx audio
+          python tools/make_site.py
+      - name: Save new words and audio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/sheet.csv audio
+          git diff --cached --quiet || { git commit -qm "Update words and audio"; git push; }
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5

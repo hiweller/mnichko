@@ -1,0 +1,100 @@
+id,bulgarian,english,topic,type,slot_options,tip,active,stressed
+S01,Канада,Canada,soundalikes,word,,,yes,Кана́да
+S02,Лондон,London,soundalikes,word,,,yes,Ло́ндон
+S03,такси,taxi,soundalikes,word,,,yes,такси́
+S04,парк,park,soundalikes,word,,,yes,парк
+S05,Мексико,Mexico,soundalikes,word,,,yes,Ме́ксико
+S06,лимон,lemon,soundalikes,word,,,yes,лимо́н
+S07,София,Sofia,soundalikes,word,,,yes,Со́фия
+S08,пица,pizza,soundalikes,word,,,yes,пи́ца
+S09,Хана,Hannah,soundalikes,word,,,yes,Ха́на
+S10,радио,radio,soundalikes,word,,,yes,ра́дио
+S11,Америка,America,soundalikes,word,,,yes,Аме́рика
+S12,хотел,hotel,soundalikes,word,,,yes,хоте́л
+S13,Иван,Ivan,soundalikes,word,,,yes,Ива́н
+S14,супа,soup,soundalikes,word,,,yes,су́па
+S15,Финландия,Finland,soundalikes,word,,,yes,Финла́ндия
+S16,телефон,telephone,soundalikes,word,,,yes,телефо́н
+S17,България,Bulgaria,soundalikes,word,,,yes,Бълга́рия
+S18,зебра,zebra,soundalikes,word,,,yes,зе́бра
+S19,Мария,Maria,soundalikes,word,,,yes,Мари́я
+S20,шоколад,chocolate,soundalikes,word,,,yes,шокола́д
+S21,Италия,Italy,soundalikes,word,,,yes,Ита́лия
+S22,ресторант,restaurant,soundalikes,word,,,yes,рестора́нт
+S23,Елена,Elena,soundalikes,word,,,yes,Еле́на
+S24,жираф,giraffe,soundalikes,word,,,yes,жира́ф
+S25,Франция,France,soundalikes,word,,,yes,Фра́нция
+S26,тигър,tiger,soundalikes,word,,,yes,ти́гър
+S27,салата,salad,soundalikes,word,,,yes,сала́та
+S28,Чикаго,Chicago,soundalikes,word,,,yes,Чика́го
+S29,Петър,Peter,soundalikes,word,,,yes,Пе́тър
+S30,музей,museum,soundalikes,word,,,yes,музе́й
+S31,Германия,Germany,soundalikes,word,,Г is always a hard g here,yes,Герма́ния
+S32,Ню Йорк,New York,soundalikes,word,,,yes,Ню Йорк
+S33,офис,office,soundalikes,word,,,yes,о́фис
+S34,гараж,garage,soundalikes,word,,,yes,гара́ж
+S35,Япония,Japan,soundalikes,word,,,yes,Япо́ния
+S36,компютър,computer,soundalikes,word,,,yes,компю́тър
+S37,супермаркет,supermarket,soundalikes,word,,,yes,суперма́ркет
+S38,Испания,Spain,soundalikes,word,,,yes,Испа́ния
+S39,чипс,chips,soundalikes,word,,,yes,чипс
+S40,яхта,yacht,soundalikes,word,,,yes,я́хта
+S41,юли,July,soundalikes,word,,,yes,ю́ли
+S42,Щутгарт,Stuttgart,soundalikes,word,,,yes,Щу́тгарт
+S43,Гърция,Greece,soundalikes,word,,,yes,Гъ́рция
+S44,шофьор,driver (like chauffeur),soundalikes,word,,ьо together makes yo,yes,шофьо́р
+S45,джинси,jeans,soundalikes,word,,дж together makes the English j sound,yes,джи́нси
+S46,микрофон,microphone,soundalikes,word,,,yes,микрофо́н
+S47,проблем,problem,soundalikes,word,,,yes,пробле́м
+S48,лаптоп,laptop,soundalikes,word,,,yes,лапто́п
+W01,как,how,words,word,,,yes,как
+W02,къде,where,words,word,,,yes,къде́
+W03,добър,good,words,word,,,yes,добъ́р
+W04,ден,day,words,word,,,yes,ден
+W05,пак,again,words,word,,,yes,пак
+W06,обичам,I love,words,word,,,yes,оби́чам
+W07,маса,table,words,word,,,yes,ма́са
+W08,тук,here,words,word,,,yes,тук
+W09,утро,morning,words,word,,,yes,у́тро
+W10,гладен,hungry (male),words,word,,,yes,гла́ден
+W11,магазин,store,words,word,,,yes,магази́н
+W12,много,"very, a lot",words,word,,,yes,мно́го
+W13,нощ,night,words,word,,,yes,нощ
+W14,чувам,I hear,words,word,,,yes,чу́вам
+W15,виждам,I see,words,word,,,yes,ви́ждам
+W16,птица,bird,words,word,,,yes,пти́ца
+W17,какво,what,words,word,,,yes,какво́
+W18,чаша,"glass, cup",words,word,,,yes,ча́ша
+W19,отивам,I'm going,words,word,,,yes,оти́вам
+W20,сладък,"sweet, cute",words,word,,,yes,сла́дък
+W21,вечер,evening,words,word,,,yes,ве́чер
+W22,легло,bed,words,word,,,yes,легло́
+W23,храна,food,words,word,,,yes,храна́
+W24,скоро,soon,words,word,,,yes,ско́ро
+W25,спи,(he/she) is sleeping,words,word,,,yes,спи
+W26,кутия,box,words,word,,,yes,кути́я
+W27,диван,couch,words,word,,,yes,дива́н
+W28,малко,a little,words,word,,,yes,ма́лко
+W29,вкъщи,at home,words,word,,,yes,вкъ́щи
+W30,луд,crazy (male),words,word,,,yes,луд
+W31,всичко,everything,words,word,,,yes,вси́чко
+W32,ваза,vase,words,word,,,yes,ва́за
+W33,саксия,flowerpot,words,word,,,yes,сакси́я
+W34,нещо,something,words,word,,,yes,не́що
+W35,растение,plant,words,word,,,yes,расте́ние
+W36,ела,come,words,word,,,yes,ела́
+W37,лош,bad,words,word,,,yes,лош
+W38,целувка,kiss,words,word,,,yes,целу́вка
+C18,Какво ближе Кейпър?,What is Caper licking?,cat,phrase,,,yes,
+C19,Могат ли котките да ядат ягоди?,Can cats eat strawberries?,cat,phrase,,,yes,
+F01,ягоди,strawberries,food,word,,,yes,я́годи
+F02,боровинки,blueberries,food,word,,,yes,борови́нки
+F03,ориз,rice,food,word,,,yes,ори́з
+F04,пиле,chicken,food,word,,,yes,пи́ле
+F05,сол,salt,food,word,,,yes,сол
+F06,захар,sugar,food,word,,,yes,за́хар
+F07,Имаме ли нужда от още ___?,Do we need more ___?,food,template,#food,,yes,
+F08,Какво има за вечеря?,What's for dinner?,food,phrase,,,yes,
+F09,Много е вкусно!,It's delicious!,food,phrase,,,yes,
+F10,Да поръчаме пица!,Let's order pizza!,food,phrase,,,yes,
+C20,Котаракът пак иска ___.,The cat wants ___ again.,cat,template,#food,,yes,

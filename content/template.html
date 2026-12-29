@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мъничко: Bulgarian practice</title>
+<meta name="claude:search" content="A small Bulgarian practice app with short rounds of tap-based exercises: the alphabet, sounding out familiar names and places, first words, whole words in handwriting fonts, then everyday phrases. Any word can be tapped for its meaning and pronunciation, missed cards come back, and a progress view shows what is remembered over time. Deep blue header with an embroidery-style band, similar to a flashcard or Duolingo-style drill app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;800&family=PT+Serif&family=Lora:ital@1&family=Comfortaa:wght@500&family=PT+Mono&family=Lobster&family=Caveat:wght@500&family=Bad+Script&family=Marck+Script&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e141d);--ink:light-dark(#141c28,#eef3fa);--mute:light-dark(#566275,#a0aec2);--main:light-dark(#1b4f9e,#1f4f95);--deep:light-dark(#0e2f66,#0f2c57);--acc:light-dark(#1b5fc0,#8dbbff);--soft:light-dark(#f0f5fc,#18212f);--line:light-dark(#d6e0ee,#2c3a50);--ok:light-dark(#17703f,#5fd08f);--mid:light-dark(#9a5b00,#f2b45c);--bad:light-dark(#b0102c,#ff7a90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Sofia Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px}
+mark{background:light-dark(#ffe08a,#6b4a00);color:inherit;border-radius:3px;padding:0 1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--main);color:#fff}
+header .wrap{padding-top:30px;padding-bottom:16px}
+header h1{font-weight:800;font-size:48px;line-height:1.05;margin:0}
+header p{margin:6px 0 0;font-size:18px;opacity:.92}
+.band{display:block;width:100%;height:26px;background:var(--deep)}
+body.in header{display:none}
+</style>
+<header><div class="wrap"><h1>Мъничко</h1><p>A few minutes of Bulgarian at a time</p></div>
+<svg class="band" aria-hidden="true"><defs><pattern id="sh" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M13 3L23 13L13 23L3 13Z" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M13 8.5v9M8.5 13h9" stroke="#9cc7ff" stroke-width="2.4"/></pattern></defs><rect width="100%" height="26" fill="url(#sh)"/></svg>
+</header>
+
+<style>
+main{padding-top:20px;padding-bottom:48px}
+body.fbk main{padding-bottom:300px}
+h2{font-size:20px;margin:28px 0 10px;font-weight:800}
+.start{display:block;width:100%;margin-top:8px;padding:22px 22px;border:0;border-radius:20px;background:var(--main);color:#fff;font-size:34px;font-weight:800;line-height:1.05;text-align:left;box-shadow:0 6px 0 var(--deep)}
+.start:active{transform:translateY(3px);box-shadow:0 3px 0 var(--deep)}
+.start small{display:block;font-size:16px;font-weight:400;opacity:.92;margin-top:6px}
+.stats{color:var(--mute);margin:16px 2px 0}.stats b{color:var(--ink)}
+.msg{background:var(--soft);border-radius:12px;padding:10px 14px}
+.topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.topic{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border:1.5px solid var(--line);border-radius:16px;background:var(--soft);text-align:left;min-height:100px}
+.tbg{color:var(--acc);font-weight:600;font-size:15px}
+.tp,.bar{display:block;width:100%;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.tp i,.bar i{display:block;height:100%;background:var(--acc)}
+.topic small{color:var(--mute);font-size:13px}
+.note{color:var(--mute);font-size:14px;margin-top:22px}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;font:14px/1.4 ui-monospace,monospace;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:70px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ghost{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:12px;background:transparent}
+.done{text-align:center;padding-top:24px}.done h2{font-size:36px;margin:0}
+.big2{font-size:48px;font-weight:800;margin:6px 0}
+.done .ghost{width:100%;margin-top:10px;min-height:52px}
+</style>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.quit{flex:none;width:44px;height:44px;border:0;background:transparent;font-size:22px;color:var(--mute)}
+.bar{margin:0;height:10px;border-radius:5px}
+.lab{color:var(--mute);font-weight:600;margin:0 0 10px}
+.big{font-size:clamp(30px,9vw,46px);line-height:1.15;font-weight:600;margin:6px 0 14px;overflow-wrap:anywhere}
+.letter{font-size:112px;line-height:1.1;text-align:center;margin:6px 0 10px}
+.meet{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.meet .letter{text-align:left}
+.en{font-size:20px;margin:0 0 12px}
+.enbig{font-size:24px;font-weight:600;margin:4px 0 18px}
+.tip{background:var(--soft);border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px;font-size:16px}
+.fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.fonts div{background:var(--soft);border-radius:12px;padding:8px 4px;text-align:center}
+.fonts span{display:block;font-size:38px;line-height:1.3}
+.fonts small{color:var(--mute);font-size:13px}
+.slots{padding-left:20px}.slots li{margin:4px 0}
+.gap{color:var(--acc);border-bottom:3px solid var(--acc);padding:0 .15em}
+.hl{color:var(--acc)}
+.say{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--main);color:#fff;display:grid;place-items:center}
+.say.huge{width:96px;height:96px;margin:10px auto 22px}
+.opts{display:grid;gap:10px}
+.opts.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{min-height:58px;padding:12px 16px;border:2px solid var(--line);border-radius:14px;background:var(--bg);text-align:left;font-size:19px}
+.grid .opt{text-align:center;font-size:40px;min-height:84px;padding:6px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.primary{display:block;width:100%;min-height:56px;margin-top:18px;border:0;border-radius:14px;background:var(--main);color:#fff;font-size:19px;font-weight:700}
+.primary:disabled{opacity:.4}
+.built{min-height:66px;display:flex;flex-wrap:wrap;gap:8px;padding:9px;border:2px dashed var(--line);border-radius:14px;margin-bottom:14px}
+.pool{display:flex;flex-wrap:wrap;gap:8px}
+.tile{min-height:48px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-size:20px}
+#typed{width:100%;font:22px "Sofia Sans",sans-serif;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.hint{color:var(--mid);font-weight:600}
+.small{color:var(--mute);font-size:14px;margin:8px 0 0}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--soft);border-top:5px solid var(--ok);padding:14px 0 calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgb(0 0 0 / .14)}
+.sheet.almost{border-color:var(--mid)}.sheet.wrong{border-color:var(--bad)}
+.res{font-size:22px;font-weight:800;margin:0;color:var(--ok)}
+.almost .res{color:var(--mid)}.wrong .res{color:var(--bad)}
+.ansline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ansbg{font-size:24px;font-weight:600;margin:6px 0 0}.ansen{margin:0;color:var(--mute)}
+.diff{margin:6px 0;font-size:17px}
+.sheet .primary{margin-top:12px}
+.w{display:inline;border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline dotted color-mix(in srgb,var(--acc) 55%,transparent) 2px;text-underline-offset:.2em}
+.tr{color:var(--mute);font-weight:400}.tr b{color:var(--ink);font-weight:800}
+.pron{font-size:20px;margin:0 0 6px}.pron.mid{text-align:center}
+#pop{position:fixed;z-index:9;max-width:min(300px,calc(100vw - 20px));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;box-shadow:0 8px 24px rgb(0 0 0/.3)}
+#pop p{margin:0}#pop .tr,#pop .tr b{color:inherit}#pop .say{width:44px;height:44px;margin-top:6px}
+#pop[hidden]{display:none}
+.hand{font-size:clamp(40px,13vw,64px);line-height:1.4;text-align:center;margin:4px 0 12px;overflow-wrap:anywhere}
+.fonts{grid-template-columns:minmax(0,1fr);gap:0}.fonts div{font-size:32px;line-height:1.35;white-space:nowrap;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:6px 0;text-align:left}.fonts div .hl{display:inline;font-size:inherit;line-height:inherit}
+.gl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;padding:12px 14px;background:var(--soft);border-radius:12px}.gl dt{font-weight:600}.gl dd{margin:0;color:var(--mute)}
+.opt small{display:block;font-size:15px}
+.again{margin:-8px 0 8px;color:var(--mid);font-weight:700}
+.meter{display:flex;gap:2px;width:100%;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}.meter i{display:block;height:100%}
+.month{background:light-dark(#0b4f2c,#7fe3ab)}.week{background:light-dark(#2f8f5b,#43b077)}.day{background:light-dark(#8ccaa5,#246b45)}.learning{background:light-dark(#a9b6c8,#66748a)}.tricky{background:light-dark(#d97a00,#f2a33c)}.none{background:var(--line)}
+.topic{padding:0;gap:0;overflow:hidden}.topic button{display:block;width:100%;border:0;background:none;text-align:left;padding:14px}.topic .go{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}.topic .see{padding-top:0;min-height:44px}.topic u{font-size:14px;color:var(--acc);display:block;margin-top:2px}
+.topic small{font-size:14px;line-height:1.35;display:block}
+.wide{width:100%;margin-top:18px;min-height:52px}
+.top h2{margin:0;font-size:26px}h3{font-size:18px;margin:26px 0 4px;display:flex;align-items:center;gap:8px}.key{width:14px;height:14px;border-radius:4px;flex:none}
+.list{list-style:none;padding:0;margin:8px 0}.list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.list small{display:block;color:var(--mute);font-size:15px}.list b{font-size:19px}
+.done .list li{justify-content:center}
+.dots{flex:none;font-size:14px;letter-spacing:1px}.dots i{font-style:normal}.dots .y{color:var(--ok)}.dots .n{color:var(--bad);font-weight:800}
+.field{width:100%;font:18px "Sofia Sans",sans-serif;padding:13px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.small+.opts{margin-top:12px}
+.ghost.on{border-color:var(--acc);background:var(--soft);font-weight:700}.ghost:disabled{opacity:.45}
+.opt.sel{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}.ph h2{margin:0}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.kind{border:1.5px solid var(--line);border-radius:14px;background:transparent;text-align:left;padding:10px 12px;min-height:64px}.kind b,.kind small{display:block}.kind small{color:var(--mute);font-size:14px;line-height:1.3}.kind.on{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}.kind:disabled{opacity:.5}
+a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}#settings{margin-top:34px;border-top:1px solid var(--line);padding-top:4px}#settings h3{margin:20px 0 2px}#settings .row{margin:8px 0}#settings textarea{display:block}
+.kind[data-k=""]{grid-column:1/-1;min-height:52px}.scope{margin:12px 0 4px}.scope .ghost{padding:8px 12px}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pair{min-height:72px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-size:19px;line-height:1.25;display:grid;place-items:center;text-align:center;overflow-wrap:anywhere}.pair svg{color:var(--acc);width:32px;height:32px}
+.pair.sel{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}.pair.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg));opacity:.75}.pair.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+</style>
+<main id="app" class="wrap"><p>Loading…</p></main>
+
+<div id="pop" role="status" hidden></div>
+<script>
+{
+// What this copy of the page was built with. A newer copy of the sheet can replace the rows from inside the app.
+const DATA=__DATA__,FIX=__FIX__,BUILT=__BUILT__;
+const SHEET='https://docs.google.com/spreadsheets/d/1Mic0tKfpnE4qebj2y7ZPT_zfRRmMrx2brbuJr4l7aDo';
+let lang='en';
+try{lang=localStorage.getItem('mnichko-lang')==='bg'?'bg':'en'}catch(e){}
+const X=(en,bg)=>lang==='bg'?bg:en;
+// word -> [stressed form, meaning, base word that has its own card]
+const GLOSS=__GLOSS__;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const uniq=a=>[...new Set(a)];
+const ICON='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+// ---------- content ----------
+const NAMES={'greetings & zoom':'greetings','the cat':'cat','texting & shopping':'texting','first words':'words','sound it out':'soundalikes'};
+const WORD=/[\u0400-\u04ff]+(?:-[\u0400-\u04ff]+)*/g;
+let ITEMS=[],BY={},LETTERS=[],WORDS=[],cardOf={};
+function load(rows){
+  ITEMS=rows.filter(r=>(r.active||'yes').trim().toLowerCase()!=='no'&&r.bulgarian).map(r=>({...r}));
+  ITEMS.forEach(r=>{r.slots=(r.slot_options||'').split('|').filter(Boolean).map(s=>{const [bg,en]=s.split('=');return{bg:(bg||'').trim(),en:(en||'').trim()}})});
+  // "#food" as the choices means every single word in that section
+  const plainEn=t=>t.replace(/\s*\(.*?\)/g,'');
+  ITEMS.forEach(r=>{const m=/^#\s*(.+)$/.exec(r.slot_options||'');if(m){const k=m[1].trim().toLowerCase(),t=NAMES[k]||k;r.auto=1;r.slots=ITEMS.filter(w=>w.type==='word'&&w.topic===t).map(w=>({bg:w.bulgarian,en:plainEn(w.english),id:w.id}))}});
+  ITEMS=ITEMS.filter(r=>!(r.auto&&r.slots.length<2));
+  ITEMS.forEach(r=>{if(r.type==='template'&&r.slots.length<2)r.type='phrase'});
+  BY=Object.fromEntries(ITEMS.map(r=>[r.id,r]));
+  LETTERS=ITEMS.filter(r=>r.type==='letter');WORDS=ITEMS.filter(r=>r.type==='word');
+  // Optional "stress" column: the word or phrase with its stressed vowel as a capital, such as котарАк
+  ITEMS.forEach(r=>(r.stress||'').match(WORD)?.forEach(w=>{const at=[...w].map((c,i)=>'АЕИОУЪЮЯ'.includes(c)?i:-1).filter(i=>i>=0).pop();if(at==null)return;const l=w.toLowerCase();GLOSS[l]=[l.slice(0,at+1)+'\u0301'+l.slice(at+1),GLOSS[l]?.[1]||(r.type==='word'?r.english:''),...(GLOSS[l]||[]).slice(2)]}));
+  cardOf={};WORDS.forEach(w=>{const k=w.bulgarian.toLowerCase().replace(/[.!?]/g,'');cardOf[k]=w.id;if(!/\s/.test(k)&&!GLOSS[k])GLOSS[k]=[k,w.english]});
+}
+// ---- reading the Google Sheet: a CSV download, or cells copied and pasted (tab separated)
+function cells(text){
+  const tab=text.split('\n')[0].includes('\t'),sep=tab?'\t':',',out=[[]];let v='',q=false,fresh=true;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
+    else if(c==='"'&&fresh){q=true;fresh=false}
+    else if(c===sep||c==='\n'){out.at(-1).push(v);v='';fresh=true;if(c==='\n')out.push([])}
+    else if(c!=='\r'){v+=c;fresh=false}}
+  out.at(-1).push(v);return out.filter(r=>r.some(x=>x.trim()));
+}
+function readSheet(text){
+  const t=cells(text.replace(/^\ufeff/,'')),head=(t.shift()||[]).map(h=>h.trim().toLowerCase());
+  if(!['bulgarian','english','topic'].every(h=>head.includes(h)))throw new Error('head');
+  const seen=new Set(),rows=[];
+  for(const line of t){
+    const r=Object.fromEntries(['id','bulgarian','english','topic','type','slot_options','tip','active','stress'].map(h=>[h,(line[head.indexOf(h)]||'').trim()]));
+    if(!r.bulgarian||!r.english)continue;
+    const f=FIX[r.id];if(f&&f.old_bulgarian===r.bulgarian)Object.assign(r,{bulgarian:f.bulgarian,english:f.english,tip:f.tip,active:f.active,...(f.topic?{topic:f.topic}:{})});
+    r.bulgarian=r.bulgarian.normalize('NFC').replace(/_{2,}/g,'___');
+    // A row without an id is known by its Bulgarian text
+    r.id=r.id||'X:'+r.bulgarian.toLowerCase();
+    r.type=r.type.toLowerCase()||(r.bulgarian.includes('___')?'template':/\s/.test(r.bulgarian)?'phrase':'word');
+    const k=r.topic.toLowerCase()||'other';r.topic=NAMES[k]||k;
+    if(!seen.has(r.id)){seen.add(r.id);rows.push(r)}
+  }
+  if(!rows.length)throw new Error('empty');
+  // Words drafted here are kept until the sheet has them too
+  return seen.has('S01')?rows:[...rows,...DATA.filter(d=>d.x&&!seen.has(d.id))];
+}
+let sheetAt=0;
+{let rows=DATA;
+try{const v=JSON.parse(localStorage.getItem('mnichko-sheet'));if(v&&v.t>BUILT&&Array.isArray(v.rows)&&v.rows.length){rows=v.rows;sheetAt=v.t}}catch(e){}
+load(rows);}
+function applySheet(text){
+  const before=new Set(ITEMS.map(r=>r.id)),rows=readSheet(text);
+  load(rows);sheetAt=Date.now();
+  try{localStorage.setItem('mnichko-sheet',JSON.stringify({t:sheetAt,rows}))}catch(e){}
+  const now=new Set(ITEMS.map(r=>r.id)),add=[...now].filter(x=>!before.has(x)).length,gone=[...before].filter(x=>!now.has(x)).length;
+  go('home',{msg:X(`Words updated: ${add} new, ${gone} removed, ${now.size} cards in all.`,`Думите са обновени: ${add} нови, ${gone} премахнати, общо ${now.size} карти.`)});
+}
+let pasteBox=false,sheetNote='';
+async function refreshSheet(){
+  sheetNote=X('Checking the sheet…','Проверявам таблицата…');refreshHome();
+  try{const a=await fetch(SHEET+'/gviz/tq?tqx=out:csv&headers=1',{cache:'no-store'});if(!a.ok)throw 0;const t=await a.text();sheetNote='';applySheet(t)}
+  catch(e){pasteBox=true;sheetNote='';refreshHome()}
+}
+const isSame=r=>r.topic==='soundalikes';
+const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котаракът'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'food',n:'Food',bg:'Храна'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
+const topicList=()=>{const k=new Set(TOPICS.map(t=>t.k));const extra=uniq(ITEMS.map(r=>r.topic)).filter(t=>t&&!k.has(t)).map(t=>({k:t,n:t[0].toUpperCase()+t.slice(1),bg:''}));return TOPICS.filter(t=>ITEMS.some(r=>r.topic===t.k)).concat(extra)};
+const FONTS=[{f:"'Sofia Sans'",n:'Sofia Sans'},{f:"'PT Serif'",n:'PT Serif'},{f:"'Lora'",n:'Lora italic',i:1},{f:"'Comfortaa'",n:'Comfortaa'},{f:"'PT Mono'",n:'PT Mono'},{f:"'Lobster'",n:'Lobster'},{f:"'Caveat'",n:'Caveat',h:1},{f:"'Bad Script'",n:'Bad Script',h:1},{f:"'Marck Script'",n:'Marck Script',h:1}];
+const HAND=[2,5,6,7,8];
+const fs=i=>{const F=FONTS[i]||FONTS[0];return `font-family:${F.f},serif;font-style:${F.i?'italic':'normal'}`};
+const LOOK=[['ш','щ'],['и','й','н'],['ъ','ь','б'],['в','б','ь'],['п','л','н'],['т','м','ш'],['д','л','г'],['ч','ц','щ'],['ю','я','й'],['р','ф'],['с','е','о'],['у','х','ч'],['з','в','е']];
+const lower=x=>x.bulgarian.split(' ').pop();
+const upper=x=>x.bulgarian.split(' ')[0];
+const snd=x=>lower(x)==='ь'?X('only softens','само смекчава'):x.english.split(/[\s(—]/)[0];
+
+// ---------- pronunciation ----------
+const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sht',ъ:'uh',ь:'y',ю:'yu',я:'ya'};
+const plain=t=>[...t.toLowerCase().replace(/[.!?,]/g,'')].map(c=>TR[c]??c).join('');
+const trWord=w=>{const s=GLOSS[w.toLowerCase()]?.[0]||w.toLowerCase();return [...s].map((c,i,a)=>c==='\u0301'?'':a[i+1]==='\u0301'?`<b>${TR[c]??c}</b>`:esc(TR[c]??c)).join('')};
+const tr=t=>`<span class="tr" lang="en">${esc(t).replace(WORD,trWord)}</span>`;
+// Bulgarian text in which every word can be tapped for its meaning and sound
+const tap=t=>esc(t).replace(WORD,w=>`<button class="w" data-act="look" data-w="${w}">${w}</button>`);
+// Readings a learner gets by mistaking a letter for its English or handwritten twin
+const TWIN={в:'b',н:'h',р:'p',с:'k',у:'y',х:'ks',г:'r',п:'n',ж:'k',и:'u',т:'m',д:'g',л:'n',ц:'ch',ч:'ts',ш:'sht',щ:'sh',ъ:'i',ю:'io',я:'r',з:'e',б:'v',й:'u'};
+function misreads(w,n){
+  const L=[...w.toLowerCase().replace(/[.!?,]/g,'')],at=uniq(L.filter(c=>TWIN[c])),right=plain(w),out=new Set();
+  const make=set=>L.map(c=>set.includes(c)?TWIN[c]:TR[c]??c).join('');
+  shuffle(at).forEach(c=>out.add(make([c])));
+  if(out.size<n)at.forEach((a,i)=>at.slice(i+1).forEach(b=>out.add(make([a,b]))));
+  out.delete(right);
+  const v=[...out].slice(0,n);
+  for(const x of shuffle(WORDS)){if(v.length>=n)break;const p=plain(x.bulgarian);if(p!==right&&!v.includes(p)&&Math.abs(p.length-right.length)<3)v.push(p)}
+  return v;
+}
+
+// ---------- progress ----------
+const MIN=6e4,DAY=864e5,INT=[0,20*MIN,DAY,3*DAY,7*DAY,16*DAY,35*DAY];
+const KEY='mnichko-progress-v1';
+const fresh=()=>({v:2,items:{},carry:[]});
+// Round 1 progress had no dates, and same-day repeats could push cards weeks out: bring those back to a day.
+function upgrade(p){
+  if(!p||typeof p.items!=='object'||!p.items)return fresh();
+  if(p.v!==2){const now=Date.now();for(const s of Object.values(p.items)){s.l=Math.min(now,s.d-INT[s.b]||now);s.b=Math.min(2,s.b);s.d=Math.min(s.d,now+DAY);s.g=0;s.h=[]}p.v=2}
+  p.carry=Array.isArray(p.carry)?p.carry:[];return p;
+}
+let P=fresh();
+try{P=upgrade(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const box=id=>P.items[id]?.b||0;
+const carried=()=>P.carry.filter(id=>BY[id]);
+function grade(id,res,retry){
+  const now=Date.now(),s=P.items[id]||{b:0,d:now,l:now,g:0,h:[]};
+  const due=now>=s.d,gap=s.h.length?now-s.l:0;
+  if(res==='wrong'){s.b=s.b>=3?2:0;s.d=now+INT[s.b];s.g=s.g>=6*DAY?DAY:0;if(!P.carry.includes(id))P.carry.push(id)}
+  else{
+    P.carry=P.carry.filter(x=>x!==id);
+    if(res==='right'){
+      if(!retry)s.g=Math.max(s.g,gap);
+      // Practising again before a card is due is fine, but only a correct answer after the wait moves it on
+      if(due||s.b===0){s.b=Math.min(6,s.b+1);s.d=now+INT[s.b]}
+    }else if(due){s.b=Math.max(1,s.b);s.d=now+INT[s.b]*.6}
+  }
+  if(!retry)s.h=[...s.h,res==='wrong'?0:1].slice(-8);
+  s.l=now;P.items[id]=s;save();
+}
+const misses=id=>(P.items[id]?.h||[]).slice(-6).filter(x=>!x).length;
+const LEVELS=[
+  {k:'tricky',n:['Tricky for you','Трудни за теб'],d:['Missed at least twice lately, or waiting to be fixed. These come up more often.','Сгрешени поне два пъти напоследък или чакащи поправка. Появяват се по-често.']},
+  {k:'learning',n:['Just learning','Още ги учиш'],d:['Not yet remembered after a day away.','Още не са запомнени след един ден.']},
+  {k:'day',n:['Remembered after a day','Запомнени след ден']},
+  {k:'week',n:['Remembered after a week','Запомнени след седмица']},
+  {k:'month',n:['Remembered after a month','Запомнени след месец']},
+  {k:'none',n:['Not started','Незапочнати']}];
+function level(id){
+  const s=P.items[id];if(!s)return'none';
+  if(P.carry.includes(id)||(misses(id)>1&&s.h.slice(-3).includes(0)))return'tricky';
+  return s.g>=25*DAY?'month':s.g>=6*DAY?'week':s.g>=18*36e5?'day':'learning';
+}
+
+// ---------- sound ----------
+// Only Bulgarian is ever spoken: by the clips that come with the app, or by a Bulgarian voice on the device.
+// clips.json maps text (as in norm) to an MP3 in base64. One file per clip lives in the project's audio folder.
+const LANG='bg-BG',SAMPLE='Здравей! Много се радвам да те видя. Котаракът пак е ял от маслото.';
+let voice=null,clips={},mode='clip',quiet=false,note='',playing=null,turn=0;
+try{mode=localStorage.getItem('mnichko-voice')==='device'?'device':'clip';quiet=localStorage.getItem('mnichko-quiet')==='1'}catch(e){}
+const norm=s=>s.toLowerCase().replace(/[.,!?;:"'„“”«»—–\-]/g,' ').replace(/\s+/g,' ').trim();
+const hasClips=()=>Object.keys(clips).length>0;
+const clipOf=t=>clips[norm(t)];
+const canSpeak=()=>!quiet&&(hasClips()||!!voice);
+const can=t=>canSpeak()&&!!(voice||clipOf(t));
+// A phone voice announces a lone character ("capital letter D"), so it never gets one
+const spoken=t=>{const w=norm(t);if([...w].length!==1)return t;return w==='й'?'и кратко':w==='ь'?'ер малък':'аеиоуъюя'.includes(w)?`${w}, ${w}`:w+'ъ'};
+const findVoice=()=>{try{const v=speechSynthesis.getVoices().filter(v=>/^bg/i.test(v.lang));voice=v.find(x=>x.localService)||v[0]||null}catch(e){voice=null}};
+function refreshHome(){const a=$('#prac'),b=$('#settings');if(a)a.innerHTML=pracHTML();if(b){const open=b.querySelector('details')?.open;b.innerHTML=settingsHTML();if(open)b.querySelector('details').open=true}}
+findVoice();
+try{speechSynthesis.addEventListener('voiceschanged',()=>{const had=!!voice;findVoice();if(had!==!!voice)refreshHome()})}catch(e){}
+// On its own website the app also works without a signal
+if(window.STANDALONE)try{navigator.serviceWorker.register('sw.js')}catch(e){}
+fetch('clips.json').then(a=>a.ok?a.json():{}).then(d=>{clips=d;refreshHome()}).catch(()=>{});
+const player=new Audio();
+const urls={};
+function hush(){turn++;try{player.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function clipSay(b64,report){
+  const id=++turn;
+  try{
+    urls[b64]??=URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:'audio/mpeg'}));
+    player.src=urls[b64];player.onended=()=>{if(id===turn)report('done')};
+    player.play().then(()=>{if(id===turn)report('playing')},e=>{if(id===turn)report('failed',e.name)});
+  }catch(e){report('failed',e.name||'error')}
+}
+function deviceSay(t,report){
+  const id=++turn;let started=false;
+  try{
+    const u=new SpeechSynthesisUtterance(t);
+    u.voice=voice;u.lang=LANG;u.rate=.85;u.volume=1;
+    u.onstart=()=>{started=true;if(id===turn)report('playing')};
+    u.onend=()=>{if(id===turn)report('done')};
+    u.onerror=e=>{if(id===turn&&!/cancel|interrupt/.test(e.error||''))report('failed',e.error||'unknown')};
+    playing=u; // Safari can drop an utterance that nothing refers to
+    const go=()=>{if(id!==turn)return;speechSynthesis.resume();speechSynthesis.speak(u);setTimeout(()=>{if(id===turn&&!started)report('failed','never started')},2500)};
+    // Safari can lose a speak() that comes straight after a cancel(), so cancel only when needed and leave a gap
+    if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,120)}else go();
+  }catch(e){report('failed',e.name||'error')}
+}
+function say(t,report=()=>{}){
+  if(!t||!canSpeak())return;
+  findVoice();
+  const clip=clipOf(t),lone=[...norm(t)].length===1;
+  if(clip&&(mode==='clip'||lone||!voice)){try{speechSynthesis.cancel()}catch(e){}clipSay(clip,report)}
+  else if(voice){try{player.pause()}catch(e){}deviceSay(spoken(t),report)}
+}
+function pickSound(m){
+  hush();mode=m;quiet=false;note='';
+  try{localStorage.setItem('mnichko-voice',m);localStorage.removeItem('mnichko-quiet')}catch(e){}
+  refreshHome();
+  say(SAMPLE,(st,why)=>{note=st==='playing'?SAMPLE:st==='done'?X('Heard nothing? Turn the volume up, and make sure the phone isn’t on silent.','Не чу нищо? Усили звука и провери дали телефонът не е на тих режим.'):X('That voice didn’t play here','Този глас не тръгна тук')+` (${why}).`;refreshHome()});
+}
+const choice=(act,m,on,t,ok=true)=>`<button class="ghost${on?' on':''}" aria-pressed="${on}" data-act="${act}" data-m="${m}" ${ok?'':'disabled'}>${t}</button>`;
+function settingsHTML(){
+  const any=hasClips()||voice;
+  return `<h2>${X('Settings','Настройки')}</h2>
+  <h3>${X('App language','Език на приложението')}</h3><div class="row">${choice('lang','en',lang==='en','English')}${choice('lang','bg',lang==='bg','Български')}</div>
+  <h3>${X('Sound','Звук')}</h3>${any?`<div class="row">${choice('quiet','on',!quiet,X('On','Включен'))}${choice('quiet','off',quiet,X('Off','Изключен'))}</div>`:`<p class="small">${X('This device has no Bulgarian voice, so the app stays silent here.','Това устройство няма български глас, затова приложението е без звук.')}</p>`}
+  ${hasClips()?`<h3>${X('Voice','Глас')}</h3><p class="small">${X('Tap one to hear it.','Докосни, за да чуеш.')}</p><div class="row">${choice('sound','clip',mode==='clip'||!voice,X('App’s voice','Гласът на приложението'))}${choice('sound','device',mode==='device'&&voice,X('This device’s Bulgarian voice','Българският глас на устройството'),voice)}</div>`:''}${note?`<p class="msg" role="status">${esc(note)}</p>`:''}
+  <h3>${X('Words','Думи')}</h3><p class="small">${X('Bring in the latest rows from the Google Sheet.','Вземи новите редове от Google таблицата.')}${sheetAt?' '+X('Last updated','Последно обновени')+' '+new Date(sheetAt).toLocaleDateString(lang==='bg'?'bg':undefined)+'.':''}</p>
+  <div class="row">${pasteBox?'':`<button class="ghost" data-act="sheet">${X('Update words','Обнови думите')}</button>`}<a class="ghost" href="${SHEET}/edit" target="_blank" rel="noopener">${X('Open the sheet','Отвори таблицата')}</a></div>${sheetNote?`<p class="msg" role="status">${esc(sheetNote)}</p>`:''}
+  ${pasteBox?`<p class="small">${X('This page can’t reach Google directly. In the sheet, select everything (Ctrl+A or ⌘A), copy it, and paste it here.','Тази страница няма пряк достъп до Google. В таблицата избери всичко (Ctrl+A или ⌘A), копирай го и го постави тук.')}</p><textarea id="paste" aria-label="${X('Copied sheet','Копирана таблица')}" placeholder="${X('Paste the sheet here','Постави таблицата тук')}"></textarea><div class="row"><button class="ghost" data-act="usepaste">${X('Use these words','Използвай тези думи')}</button></div>`:''}
+  ${backupHTML()}`;
+}
+
+// ---------- building a round ----------
+let S={v:2,view:'home',topic:'',q:[],pos:0,right:0,almost:0,wrong:0,fb:null,msg:'',missed:[],retry:false,find:''};
+const started=id=>!!P.items[id];
+const parts=r=>uniq((r.bulgarian+' '+r.slots.map(s=>s.bg).join(' ')).toLowerCase().match(WORD)||[]);
+const needs=r=>uniq((r.auto?r.bulgarian.toLowerCase().match(WORD)||[]:parts(r)).map(w=>cardOf[GLOSS[w]?.[2]]||cardOf[w]).filter(id=>id&&id!==r.id));
+const sentence=r=>r.type==='phrase'||r.type==='template';
+// In a mixed round, a phrase waits until its single words have been met
+const ready=r=>needs(r).every(started);
+// Words only, sentences only, or both. A section's words are its own word cards plus the words its sentences are built from.
+let scope='all';
+try{const v=localStorage.getItem('mnichko-scope');if(v==='words'||v==='sentences')scope=v}catch(e){}
+const DRILL=['alphabet','soundalikes','words'];
+const wordsOf=t=>{const own=ITEMS.filter(r=>r.topic===t),ids=new Set(own.filter(sentence).flatMap(needs));return ITEMS.filter(r=>r.type==='word'&&(r.topic===t||ids.has(r.id)))};
+function pool(topic){
+  if(DRILL.includes(topic))return ITEMS.filter(r=>r.topic===topic);
+  const w=topic?wordsOf(topic):ITEMS.filter(r=>r.type==='word'),f=ITEMS.filter(r=>sentence(r)&&(!topic||r.topic===topic));
+  return scope==='words'?w:scope==='sentences'?f:topic?[...w,...f]:ITEMS;
+}
+function newCards(topic,n){
+  const un=pool(topic).filter(r=>!started(r.id)&&allowed(r).length);
+  if(DRILL.includes(topic)||(topic&&scope!=='all'))return un.slice(0,n);
+  // Inside a section: the words of the next sentence first, then the sentence
+  if(topic)return uniq([...un.filter(sentence).flatMap(f=>[...needs(f).map(id=>BY[id]).filter(x=>un.includes(x)),f]),...un]).slice(0,n);
+  const L=un.filter(r=>r.type==='letter'),A=un.filter(isSame),W=un.filter(r=>r.type==='word'&&!isSame(r));
+  const groups=topicList().map(t=>un.filter(r=>r.topic===t.k&&sentence(r)&&(ready(r)||scope==='sentences'))).filter(g=>g.length);
+  const F=[];for(let i=0;groups.some(g=>i<g.length);i++)groups.forEach(g=>{if(g[i])F.push(g[i])});
+  F.sort((a,b)=>parts(a).length-parts(b).length);
+  const met=LETTERS.filter(r=>started(r.id)).length;
+  const order=L.length?[L,L,...(met>=10?[A]:[L]),L]:[A,W,F,W];
+  const out=[];
+  const turn=L.length?0:ITEMS.filter(r=>r.type!=='letter'&&started(r.id)).length;
+  for(let i=turn;out.length<n&&i<turn+12;i++){const x=order[i%order.length].shift();if(x)out.push(x)}
+  return out;
+}
+// Kinds of practice she can choose between. With none chosen, a round mixes everything.
+const GROUPS=[{k:'hear',n:['Listening','Слушане'],d:['Hear it, pick the word or meaning','Чуй и избери думата или значението']},{k:'sound',n:['Sounding out','Произношение'],d:['Letters and written pronunciation','Букви и как се изговарят']},{k:'hand',n:['Handwriting','Почерк'],d:['Whole words in different hands','Цели думи с различен почерк']},{k:'mean',n:['Meaning','Значение'],d:['Match Bulgarian and English','Свържи български и английски']},{k:'make',n:['Building sentences','Изречения'],d:['Fill blanks, order words, type','Допълни, подреди, напиши']},{k:'pair',n:['Matching','Свързване'],d:['Pair up words, meanings and sounds','Свържи думи, значения и звуци']}];
+const GROUP={listen:'hear',dictate:'hear',lhear:'hear',lsound:'sound',lpick:'sound',sound:'sound',hand:'hand',lword:'hand',read:'mean',recall:'mean',tread:'mean',slot:'make',tiles:'make',type:'make'};
+let picks=[];
+try{const v=JSON.parse(localStorage.getItem('mnichko-kinds'));if(Array.isArray(v))picks=v.filter(x=>GROUPS.some(g=>g.k===x))}catch(e){}
+const chosen=()=>picks.filter(k=>k!=='hear'||canSpeak());
+// Matching works on several cards at once, so it is handled apart from the one-card kinds
+const single=()=>chosen().filter(k=>k!=='pair');
+const speakOf=r=>r.type==='letter'?lower(r):r.bulgarian;
+function possible(r){
+  const h=can(speakOf(r)),words=r.bulgarian.split(' ').length;
+  if(r.type==='letter')return lower(r)==='ь'?['lsound','lword']:['lsound','lpick','lword',...(h?['lhear']:[])];
+  if(r.type==='template')return['slot','tread'];
+  if(r.type==='word')return['read','sound','hand','recall',...(h?['dictate',...(isSame(r)?[]:['listen'])]:[]),...(box(r.id)>=2?['type']:[])];
+  return['read','recall',...(h?['listen','dictate']:[]),...(words>=3?['tiles']:[]),...(box(r.id)>=2&&r.bulgarian.length<=18?['type']:[])];
+}
+const groupOf=(k,r)=>k==='read'&&isSame(r)?'sound':GROUP[k];
+const allowed=r=>{const c=single(),p=possible(r);return c.length?p.filter(k=>c.includes(groupOf(k,r))):p};
+function kind(r,first){
+  if(single().length){const a=allowed(r);if(a.length)return a[rand(a.length)]}
+  const b=first?0:box(r.id),h=can(speakOf(r));let k;
+  if(r.type==='letter')k=lower(r)==='ь'?['lsound']:b<1?['lsound','lpick']:['lsound','lpick','lword','lword',...(h?['lhear']:['lword'])];
+  else if(r.type==='template')k=b<2?['slot']:['slot','slot','tread'];
+  else if(isSame(r))k=first?['read']:b<1?['read','sound']:['sound','hand','hand','recall',...(h?['dictate']:[])];
+  else if(r.type==='word'){k=b<1?['read','sound']:['read','sound','hand','hand','recall'];if(h&&b>=1)k.push('listen','dictate');if(b>=3)k.push('type')}
+  else{k=['read'];if(b>=1)k.push('recall');if(h&&b>=1)k.push('listen','dictate');if(b>=2&&r.bulgarian.split(' ').length>=3)k.push('tiles','tiles');if(b>=3&&r.bulgarian.length<=18)k.push('type')}
+  return k[rand(k.length)];
+}
+const pairEn=r=>r.type==='letter'?'“'+snd(r)+'”':r.english;
+const pairable=r=>r.type==='letter'?lower(r)!=='ь':r.type!=='template'&&r.bulgarian.length<=24&&r.english.length<=40;
+// One board: up to four cards of the same type with clearly different answers, taken in the order given
+function board(list,back){
+  const seen=new Set(),take=[],first=list[0];
+  if(!first)return null;
+  const group=r=>r.type==='letter'?'l':r.type==='word'?'w':'p';
+  for(const r of list){const a=pairEn(r).toLowerCase().replace(/\s*\(.*?\)/g,''),b=plain(speakOf(r));if(group(r)!==group(first)||seen.has(a)||seen.has(b))continue;seen.add(a).add(b);take.push(r);if(take.length===4)break}
+  if(take.length<3)return null;
+  const heard=take.every(r=>can(speakOf(r)))?(group(first)==='l'?['heard']:['heard','meant']):[],only=single();
+  const modes=only.includes('hear')&&heard.length?heard:['text',...heard];
+  return{id:take[0].id,ids:take.map(r=>r.id),k:'match',mode:modes[rand(modes.length)],back};
+}
+const urgent=l=>shuffle(l).sort((a,b)=>P.carry.includes(b.id)-P.carry.includes(a.id)||misses(b.id)-misses(a.id)||(P.items[a.id].d>Date.now())-(P.items[b.id].d>Date.now())||box(a.id)-box(b.id));
+function boards(list,n){const out=[];let l=list;while(out.length<n){let b=board(l);if(!b){if(l.length<4)break;l=l.slice(1);continue}out.push(b);l=l.filter(r=>!b.ids.includes(r.id))}return out}
+function buildPairs(topic){
+  const all=pool(topic).filter(pairable),on=urgent(all.filter(r=>started(r.id)));
+  let news=newCards(topic,on.length>=12?2:4).filter(pairable);
+  if(on.length+news.length<4)news=uniq([...news,...all.filter(r=>!started(r.id))]).slice(0,4);
+  const same=news.filter(r=>r.type===news[0]?.type),kin=on.filter(r=>r.type===news[0]?.type);
+  return[...same.filter(r=>!isSame(r)).map(r=>({id:r.id,k:'meet'})),...boards([...same,...kin,...on.filter(r=>!kin.includes(r))],3)];
+}
+function build(topic){
+  if(chosen().length&&!single().length)return buildPairs(topic);
+  const now=Date.now(),SIZE=10;
+  const back=carried().map(id=>BY[id]).filter(r=>allowed(r).length&&(scope==='all'||r.type==='letter'||sentence(r)===(scope==='sentences'))).slice(0,6);
+  const seen=pool(topic).filter(r=>started(r.id)&&allowed(r).length&&!back.includes(r));
+  const weak=seen.filter(r=>level(r.id)==='tricky').sort((a,b)=>misses(b.id)-misses(a.id)).slice(0,3);
+  const due=seen.filter(r=>P.items[r.id].d<=now&&!weak.includes(r)).sort((a,b)=>misses(b.id)-misses(a.id)||box(a.id)-box(b.id)||P.items[a.id].d-P.items[b.id].d);
+  let rev=[...back,...weak,...due].slice(0,8);
+  const news=newCards(topic,rev.length>=6?2:rev.length>=3?3:4);
+  const cost=news.reduce((a,r)=>a+(isSame(r)?1:2),0),room=SIZE-rev.length-cost;
+  if(room>0)rev=rev.concat(shuffle(seen.filter(r=>!rev.includes(r))).sort((a,b)=>misses(b.id)-misses(a.id)||box(a.id)-box(b.id)).slice(0,room));
+  const q=[...shuffle(rev.filter(r=>back.includes(r))),...shuffle(rev.filter(r=>!back.includes(r)))].map(r=>({id:r.id,k:kind(r),back:back.includes(r)}));
+  const nb=q.filter(c=>c.back).length;
+  news.forEach((r,i)=>{const at=Math.min(q.length,nb+i*3);
+    if(isSame(r)){q.splice(at,0,{id:r.id,k:kind(r,true)});return}
+    q.splice(at,0,{id:r.id,k:'meet'});q.splice(Math.min(q.length,at+2+rand(2)),0,{id:r.id,k:kind(r,true)})});
+  // A matching board rounds things off once enough cards have been met
+  if(q.length&&(!chosen().length||chosen().includes('pair'))){const inQ=new Set(q.map(c=>c.id));q.push(...boards(urgent(pool(topic).filter(r=>pairable(r)&&started(r.id)&&!inQ.has(r.id)&&(topic||r.type!=='letter'))),chosen().length?2:1))}
+  return q;
+}
+
+// ---------- answer options ----------
+function distract(r,n,field){
+  const word=r.type==='word',core=s=>s.toLowerCase().replace(/\(.*?\)/g,'').replace(/[^\p{L} ]/gu,'').trim();
+  const pool=ITEMS.filter(x=>x!==r&&(word?x.type==='word':x.type==='phrase')&&core(x.english)!==core(r.english)&&(!word||isSame(x)===isSame(r)));
+  const w=r.bulgarian.toLowerCase(),shared=x=>uniq([...x.bulgarian.toLowerCase()]).filter(c=>w.includes(c)).length-Math.abs(x.bulgarian.length-w.length)+(x.bulgarian[0].toLowerCase()===w[0]?3:0);
+  const list=word?shuffle(pool.sort((a,b)=>shared(b)-shared(a)).slice(0,8)):[...shuffle(pool.filter(x=>x.topic===r.topic)),...shuffle(pool.filter(x=>x.topic!==r.topic))];
+  const used=new Set([r[field]]),out=[];
+  for(const x of list){if(out.length===n)break;if(!used.has(x[field])){used.add(x[field]);out.push(x)}}
+  return out;
+}
+function letterDistract(r,n){
+  const l=lower(r);
+  const near=uniq(LOOK.filter(g=>g.includes(l)).flat()).filter(c=>c!==l).map(c=>LETTERS.find(x=>lower(x)===c)).filter(Boolean);
+  return shuffle(near).concat(shuffle(LETTERS.filter(x=>x!==r&&!near.includes(x)))).slice(0,n);
+}
+const example=l=>{const a=WORDS.filter(w=>w.bulgarian.length<12&&w.bulgarian.toLowerCase().includes(l)),known=a.filter(w=>started(w.id)||isSame(w));return (known.length?known:a)[rand((known.length?known:a).length)]};
+const fill=(r,s)=>({bg:r.bulgarian.replace('___',s.bg),en:r.english.replace('___',s.en)});
+function prep(c){
+  if(c.ready)return c;c.ready=1;
+  if(c.k==='match'){c.left=shuffle(c.ids);do c.right=shuffle(c.ids);while(c.right.every((x,i)=>x===c.left[i]));c.done=[];c.miss={};if(!c.ids.every(id=>can(speakOf(BY[id]))))c.mode='text';return c}
+  const r=BY[c.id],b=box(c.id);
+  if(!can(speakOf(r)))c.k={listen:'read',dictate:'read',lhear:'lsound'}[c.k]||c.k;
+  c.font=b>=2?rand(FONTS.length):0;
+  if(r.type==='letter'){
+    const ex=example(lower(r));c.ex=ex?ex.bulgarian:'';
+    if(c.k==='lword'&&!ex)c.k='lsound';
+    const all=[r,...letterDistract(r,3)];
+    c.show=Math.random()<.3?upper(r):lower(r);
+    if(c.k==='lword')c.font=HAND[rand(HAND.length)];
+    if(c.k==='lsound'||c.k==='lword')c.opts=shuffle(all.map(x=>({t:'“'+snd(x)+'”',ok:x===r})));
+    if(c.k==='lpick'||c.k==='lhear'){c.grid=1;c.opts=shuffle([r,...letterDistract(r,4).filter(x=>lower(x)!=='ь').slice(0,3)].map(x=>({t:lower(x),bg:1,ok:x===r})))}
+  }else if(r.type==='template'){
+    const met=r.slots.map((s,i)=>s.id&&started(s.id)?i:-1).filter(i=>i>=0);c.s=met.length?met[rand(met.length)]:rand(r.slots.length);const right=r.slots[c.s];
+    if(c.k==='slot'){
+      const pool=[...r.slots.filter((_,i)=>i!==c.s),...shuffle(ITEMS.filter(x=>x.type==='template'&&x!==r).flatMap(x=>x.slots))];
+      const used=new Set([right.bg]),wrong=[];for(const s of pool){if(wrong.length===3)break;if(!used.has(s.bg)){used.add(s.bg);wrong.push(s)}}
+      c.opts=shuffle([{t:right.bg,bg:1,ok:true},...wrong.map(s=>({t:s.bg,bg:1,ok:false}))]);
+    }else{
+      const me=fill(r,right);c.show=me.bg;
+      c.opts=shuffle([{t:me.en,ok:true},...shuffle(r.slots.filter((_,i)=>i!==c.s)).slice(0,3).map(s=>({t:fill(r,s).en,ok:false}))]);
+    }
+  }else{
+    if(c.k==='read'||c.k==='listen')c.opts=shuffle([{t:r.english,ok:true},...distract(r,3,'english').map(x=>({t:x.english,ok:false}))]);
+    if(c.k==='recall'||c.k==='dictate')c.opts=shuffle([{t:r.bulgarian,bg:1,ok:true},...distract(r,3,'bulgarian').map(x=>({t:x.bulgarian,bg:1,ok:false}))]);
+    if(c.k==='sound')c.opts=shuffle([{t:plain(r.bulgarian),ok:true},...misreads(r.bulgarian,3).map(t=>({t,ok:false}))]);
+    if(c.k==='hand'){c.font=HAND[rand(HAND.length)];const t=plain(r.bulgarian);c.opts=shuffle([{t,ok:true},...uniq([...misreads(r.bulgarian,1),...distract(r,5,'bulgarian').map(x=>plain(x.bulgarian))]).filter(x=>x!==t).slice(0,3).map(x=>({t:x,ok:false}))])}
+    if(c.k==='tiles'){c.tiles=shuffle(r.bulgarian.split(' '));c.placed=[]}
+  }
+  return c;
+}
+function ans(c){
+  const r=BY[c.id];
+  if(r.type==='template')return fill(r,r.slots[c.s??0]);
+  return{bg:r.bulgarian,en:r.english};
+}
+const speakText=c=>{const r=BY[c.id];return r.type==='letter'?lower(r):ans(c).bg};
+function diff(a,b){
+  const m=a.length,n=b.length,D=[];
+  for(let i=0;i<=m;i++){D[i]=[i];for(let j=1;j<=n;j++)D[i][j]=i===0?j:0}
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  const ok=new Array(n).fill(true);let i=m,j=n;
+  while(i>0||j>0){
+    if(i>0&&j>0&&D[i][j]===D[i-1][j-1]+(a[i-1]===b[j-1]?0:1)){if(a[i-1]!==b[j-1])ok[j-1]=false;i--;j--}
+    else if(j>0&&D[i][j]===D[i][j-1]+1){ok[j-1]=false;j--}
+    else i--;
+  }
+  return{d:D[m][n],html:[...b].map((ch,k)=>ok[k]?esc(ch):'<mark>'+esc(ch)+'</mark>').join('')};
+}
+
+// ---------- cards ----------
+const tip=r=>r.tip?`<p class="tip">${esc(r.tip)}</p>`:'';
+const blank=t=>tap(t).replace('___','<span class="gap">___</span>');
+const sayBtn=()=>{const c=S.q[S.pos];return c&&can(speakText(c))?`<button class="say" data-act="say" aria-label="${X('Play audio','Чуй')}">${ICON}</button>`:''};
+// Choosing only marks an answer; Submit sends it. Where hearing a choice wouldn't give the answer away, choosing also says it.
+const audible=c=>c.k==='slot'||c.k==='recall';
+const opts=c=>`<div class="opts${c.grid?' grid':''}">${c.opts.map((o,i)=>{const mine=c.pick===i,show=o.bg&&!c.grid&&(S.fb||(mine&&audible(c)));return `<button class="opt${S.fb?(o.ok?' right':mine?' miss':''):mine?' sel':''}" data-act="opt" data-i="${i}" aria-pressed="${mine}" ${o.bg?'':'lang="en"'} ${S.fb?'disabled':''}>${esc(o.t)}${show?`<small>${tr(o.t)}</small>`:''}</button>`}).join('')}</div>${S.fb?'':`<button class="primary" data-act="submit" ${c.pick==null?'disabled':''}>Провери</button>`}`;
+const hands=(t,l)=>`<div class="fonts">${[2,7,8,6,5,1].map(i=>`<div style="${fs(i)}">${l?mark(t,l):esc(t)}</div>`).join('')}</div>`;
+const mark=(w,l)=>{const i=w.toLowerCase().indexOf(l);return i<0?esc(w):esc(w.slice(0,i))+`<span class="hl">${esc(w[i])}</span>`+esc(w.slice(i+1))};
+const HINT=()=>`<p class="small">${X('Tap a word to look it up.','Докосни дума, за да видиш какво значи.')}</p>`;
+function cardHTML(c){
+  const r=BY[c.id],sp=sayBtn(),got='<button class="primary" data-act="next">Разбрах</button>';
+  switch(c.k){
+  case 'meet':
+    if(r.type==='letter')return `<p class="lab">${X('New letter','Нова буква')}</p><div class="meet"><div class="letter">${esc(r.bulgarian)}</div>${sp}</div><p class="en">${esc(r.english)}</p>${c.ex?`<p class="lab">${X('In a word','В дума')}: ${tr(c.ex)}</p>${hands(c.ex,lower(r))}`:''}${tip(r)}${got}`;
+    if(r.type==='template')return `<p class="lab">${X('New sentence pattern','Нов модел изречение')}</p><div class="meet"><div class="big">${blank(r.bulgarian)}</div>${sp}</div><p class="pron">${tr(r.bulgarian)}</p><p class="en">${esc(r.english)}</p><ul class="slots">${r.slots.slice(0,8).map(s=>`<li><b>${tap(s.bg)}</b> ${tr(s.bg)}: ${esc(s.en)}</li>`).join('')}</ul>${HINT()}${tip(r)}${got}`;
+    if(r.type==='word')return `<p class="lab">${X('New word','Нова дума')}</p><div class="meet"><div class="big">${esc(r.bulgarian)}</div>${sp}</div><p class="pron">${tr(r.bulgarian)}</p><p class="en">${esc(r.english)}</p><p class="lab">${X('The same word in different hands','Същата дума с различен почерк')}</p>${hands(r.bulgarian)}${tip(r)}${got}`;
+    return `<p class="lab">${X('New phrase','Нова фраза')}</p><div class="meet"><div class="big">${tap(r.bulgarian)}</div>${sp}</div><p class="pron">${tr(r.bulgarian)}</p><p class="en">${esc(r.english)}</p>${parts(r).length>1?`<dl class="gl">${parts(r).map(w=>`<dt>${esc(w)}</dt><dd>${esc(GLOSS[w]?.[1]||'…')}</dd>`).join('')}</dl>`:''}${tip(r)}${got}`;
+  case 'match':{
+    const all=c.done.length===c.ids.length,ask={text:X('Match the pairs','Свържи двойките'),heard:X('Match each sound to its spelling','Свържи звука с написаното'),meant:X('Match each sound to its meaning','Свържи звука със значението')}[c.mode];
+    const cell=(id,side,i)=>{const x=BY[id],done=c.done.includes(id),sel=c.sel&&c.sel.side===side&&c.sel.id===id,bad=c.bad&&c.bad[side]===id,sound=side==='l'&&c.mode!=='text',bg=side==='l'?c.mode==='text':c.mode==='heard';
+      return `<button class="pair${done?' right':sel?' sel':bad?' miss':''}" data-act="pair" data-side="${side}" data-id="${esc(id)}" aria-pressed="${!!sel}" ${done?'disabled':''} ${sound?`aria-label="${X('Sound','Звук')} ${i+1}"`:bg?'':'lang="en"'}>${sound&&!done?ICON:esc(side==='l'||bg?speakOf(x):pairEn(x))}</button>`};
+    return `<p class="lab">${ask}</p><div class="pairs">${c.left.map((id,i)=>cell(id,'l',i)+cell(c.right[i],'r',i)).join('')}</div><p class="small" role="status">${all?'':c.bad?X('Not a pair. Have another go.','Не са двойка. Опитай пак.'):X('Tap one on the left and one on the right.','Докосни едно отляво и едно отдясно.')}</p>${all?'<button class="primary" data-act="next">Продължи</button>':''}`}
+  case 'lsound':return `<p class="lab">${X('What sound does this letter make?','Какъв звук е тази буква?')}</p><div class="letter">${esc(c.show)}</div>${opts(c)}`;
+  case 'lpick':return `<p class="lab">${X('Which letter makes this sound?','Коя буква е този звук?')}</p><div class="meet"><div class="big" lang="en">“${esc(snd(r))}”</div>${sp}</div>${opts(c)}`;
+  case 'lword':return `<p class="lab">${X('What sound does the blue letter make here?','Какъв звук е синята буква тук?')}</p><div class="hand" style="${fs(c.font)}">${mark(c.ex,lower(r))}</div>${S.fb?`<p class="pron mid">${esc(c.ex)}: ${tr(c.ex)}</p>`:''}${opts(c)}`;
+  case 'read':
+    if(r.type==='word')return `<p class="lab">${isSame(r)?X('Sound it out. What is it?','Прочети го. Какво е?'):X('What does this mean?','Какво значи това?')}</p><div class="meet"><div class="big" style="${fs(c.font)}">${tap(r.bulgarian)}</div>${S.fb?sp:''}</div>${S.fb?'':`<p class="small">${X('Tap the word if you want to see how it sounds.','Докосни думата, за да видиш как звучи.')}</p>`}${opts(c)}`;
+    return `<p class="lab">${X('What does this mean?','Какво значи това?')}</p><div class="meet"><div class="big" style="${fs(c.font)}">${tap(r.bulgarian)}</div>${S.fb?sp:''}</div>${S.fb?'':HINT()}${opts(c)}`;
+  case 'tread':return `<p class="lab">${X('What does this mean?','Какво значи това?')}</p><div class="meet"><div class="big" style="${fs(c.font)}">${tap(c.show)}</div>${S.fb?sp:''}</div>${S.fb?'':HINT()}${opts(c)}`;
+  case 'sound':return `<p class="lab">${X('How do you say this?','Как се казва това?')}</p><div class="big">${esc(r.bulgarian)}</div>${opts(c)}`;
+  case 'hand':return `<p class="lab">${X('Read the handwriting. How does it sound?','Прочети почерка. Как звучи?')}</p><div class="hand" style="${fs(c.font)}">${esc(r.bulgarian)}</div>${opts(c)}`;
+  case 'listen':return `<p class="lab">${X('Listen. What does it mean?','Слушай. Какво значи?')}</p><button class="say huge" data-act="say" aria-label="Play again">${ICON}</button>${opts(c)}`;
+  case 'dictate':return `<p class="lab">${X('Listen. Which one did you hear?','Слушай. Кое чу?')}</p><button class="say huge" data-act="say" aria-label="Play again">${ICON}</button>${opts(c)}`;
+  case 'lhear':return `<p class="lab">${X('Listen. Which letter is it?','Слушай. Коя буква е?')}</p><button class="say huge" data-act="say" aria-label="Play again">${ICON}</button>${opts(c)}`;
+  case 'recall':return `<p class="lab">${X('How do you say…','Как се казва…')}</p><p class="enbig">${esc(r.english)}</p>${opts(c)}`;
+  case 'slot':{const s=r.slots[c.s];return `<p class="lab">${X('Fill the blank','Допълни')}</p><p class="enbig">${esc(r.english).replace('___',`<b class="hl">${esc(s.en)}</b>`)}</p><div class="big">${blank(r.bulgarian)}</div>${S.fb?'':`<p class="small">${canSpeak()?X('Tap a choice to hear it.','Докосни отговор, за да го чуеш.'):X('Tap a choice to see how it sounds.','Докосни отговор, за да видиш как звучи.')}</p>`}${opts(c)}`}
+  case 'tiles':return `<p class="lab">${X('Put the words in order','Подреди думите')}</p><p class="enbig">${esc(r.english)}</p><div class="built" aria-label="Your sentence">${c.placed.map((ti,k)=>`<button class="tile" data-act="untile" data-i="${k}" ${S.fb?'disabled':''}>${esc(c.tiles[ti])}</button>`).join('')}</div><div class="pool">${c.tiles.map((w,i)=>c.placed.includes(i)?'':`<button class="tile" data-act="tile" data-i="${i}">${esc(w)}</button>`).join('')}</div>${S.fb?'':`<button class="primary" data-act="check" ${c.placed.length<c.tiles.length?'disabled':''}>Провери</button>`}`;
+  case 'type':return `<p class="lab">${X('Type it in Bulgarian','Напиши го на български')}</p><p class="enbig">${esc(r.english)}</p><input id="typed" lang="bg" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" value="${esc(c.val||'')}" ${S.fb?'disabled':''}>${c.hint?`<p class="hint">${esc(c.hint)}</p>`:`<p class="small">${X('Switch to your Bulgarian keyboard with the globe key.','Смени на българската клавиатура с бутона глобус.')}</p>`}${S.fb?'':`<button class="primary" data-act="typecheck">Провери</button><button class="ghost" style="width:100%;margin-top:10px" data-act="skip">${X('Not now, skip typing','Не сега, пропусни')}</button>`}`;
+  }
+  return '';
+}
+function sheetHTML(){
+  const f=S.fb,c=S.q[S.pos],a=ans(c),letter=BY[c.id].type==='letter';
+  const title=f.peek&&f.res!=='wrong'?X('Correct, with a look-up','Вярно, с подсказка'):{right:X('Correct!','Вярно!'),almost:X('Almost! Counts as correct','Почти! Брои се за вярно'),wrong:X('Not quite','Не съвсем')}[f.res];
+  const note=f.res==='wrong'?`<p class="ansen">${S.retry?X('It will come up again in a moment.','Ще се появи пак след малко.'):X('You’ll come back to this one at the end.','Ще се върнеш към нея накрая.')}</p>`:'';
+  return `<div class="sheet ${f.res}" role="status"><div class="wrap"><p class="res">${title}</p>${note}${f.diff?`<p class="diff">${f.diff}</p>`:''}<div class="ansline"><div><p class="ansbg">${letter?esc(a.bg):tap(a.bg)}</p>${letter?'':`<p class="pron">${tr(a.bg)}</p>`}<p class="ansen">${esc(a.en)}</p></div>${sayBtn()}</div><button class="primary" data-act="next">Продължи</button></div></div>`;
+}
+
+// ---------- screens ----------
+function meter(list){
+  const n={};list.forEach(r=>{const l=level(r.id);n[l]=(n[l]||0)+1});
+  return `<span class="meter" aria-hidden="true">${['month','week','day','learning','tricky'].filter(k=>n[k]).map(k=>`<i class="${k}" style="width:${n[k]/list.length*100}%"></i>`).join('')}</span>`;
+}
+function summary(list){
+  const c=k=>list.filter(r=>k.includes(level(r.id))).length,kept=c(['day','week','month']),bad=c(['tricky']),on=list.filter(r=>started(r.id)).length;
+  return on?X(`${kept} of ${list.length} remembered${bad?` · ${bad} tricky`:''}`,`${kept} от ${list.length} запомнени${bad?` · ${bad} трудни`:''}`):X(`${list.length} to learn`,`${list.length} за учене`);
+}
+function backupHTML(){
+  return `<details><summary>${X('Back up or reset progress','Запази или изтрий напредъка')}</summary><p class="small">${X('Copy your progress code and keep it somewhere safe, such as a note. Paste it back here on a new phone.','Копирай кода и го запази, например в бележка. На нов телефон го постави тук.')}</p><div class="row"><button class="ghost" data-act="copy">${X('Copy progress code','Копирай кода')}</button></div><textarea id="restore" aria-label="Progress code" placeholder="${X('Paste a progress code here','Постави кода тук')}"></textarea><div class="row"><button class="ghost" data-act="restore">${X('Restore from code','Възстанови от код')}</button><button class="ghost" data-act="reset">${X('Reset all progress','Изтрий напредъка')}</button></div><p class="small" id="bmsg" role="status"></p></details>`;
+}
+function pracHTML(){
+  const c=chosen();
+  return `<h2>${X('What to practise','Какво да упражняваш')}</h2><div class="kinds"><button class="kind${c.length?'':' on'}" data-act="kind" data-k="" aria-pressed="${!c.length}"><b>${X('Everything','Всичко')}</b><small>${X('A mix of all kinds','По малко от всичко')}</small></button>${GROUPS.map(g=>{const ok=g.k!=='hear'||canSpeak(),on=c.includes(g.k);return `<button class="kind${on?' on':''}" data-act="kind" data-k="${g.k}" aria-pressed="${on}" ${ok?'':'disabled'}><b>${X(...g.n)}</b><small>${ok?X(...g.d):X('Needs sound','Трябва звук')}</small></button>`}).join('')}</div><div class="row scope">${choice('scope','all',scope==='all',X('Words and sentences','Думи и изречения'))}${choice('scope','words',scope==='words',X('Words only','Само думи'))}${choice('scope','sentences',scope==='sentences',X('Sentences only','Само изречения'))}</div><p class="small">${X('Your choices apply to Start and to every topic.','Изборът важи за „Старт“ и за всяка тема.')}</p>`;
+}
+function homeHTML(){
+  const back=carried().length;
+  return `${S.msg?`<p class="msg">${esc(S.msg)}</p>`:''}
+  <button class="start" data-act="start">${X('Start','Старт')}<small>${back?X(`Begins with ${Math.min(6,back)} you missed`,`Започва с ${Math.min(6,back)} сгрешени`):chosen().length?GROUPS.filter(g=>chosen().includes(g.k)).map(g=>X(...g.n)).join(', '):X('A mix of everything, weak spots first','По малко от всичко, първо трудното')}</small></button>
+  <p class="stats">${summary(ITEMS)}</p>${meter(ITEMS)}
+  <section id="prac">${pracHTML()}</section>
+  <button class="ghost wide" data-act="find">${X('Look up a word','Потърси дума')}</button>
+  <h2>${X('Or pick a topic','Или избери тема')}</h2>
+  <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="start" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
+  <p class="note">${X('“Remembered” means you got it right after at least a day away. Repeating a card on the same day doesn’t count.','„Запомнени“ са картите, които знаеш поне ден по-късно. Повторенията в същия ден не се броят.')}</p>
+  <section id="settings">${settingsHTML()}</section>
+  <p class="note">${X('Draft content, not yet checked by a native speaker. Progress is saved in this browser only.','Съдържанието е чернова и още не е проверено. Напредъкът се пази само в този браузър.')}</p>`;
+}
+const dots=id=>{const h=P.items[id]?.h||[];return h.length?`<span class="dots" role="img" aria-label="${h.filter(x=>x).length} of the last ${h.length} right">${h.map(x=>x?'<i class="y">✓</i>':'<i class="n">✕</i>').join('')}</span>`:''};
+const itemRow=r=>`<li><div><b>${r.type==='letter'?esc(r.bulgarian):tap(r.bulgarian)}</b>${r.type==='letter'?'':` ${tr(r.bulgarian)}`}<small>${esc(r.english)}</small></div>${dots(r.id)}</li>`;
+function topicHTML(){
+  const t=topicList().find(x=>x.k===S.topic),all=ITEMS.filter(r=>r.topic===S.topic);
+  return `<div class="top"><button class="quit" data-act="home" aria-label="Back">←</button><h2>${esc(t&&X(t.n,t.bg||t.n))}</h2></div><p class="stats">${summary(all)}</p>${meter(all)}
+  <button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Practise this topic','Упражни тази тема')}</button>
+  ${LEVELS.map(L=>{const l=all.filter(r=>level(r.id)===L.k);return l.length?`<h3><i class="key ${L.k}"></i>${X(...L.n)} (${l.length})</h3>${L.d?`<p class="small">${X(...L.d)}</p>`:''}<ul class="list">${l.map(itemRow).join('')}</ul>`:''}).join('')}
+  <p class="note">${X('The marks show your latest answers, newest on the right.','Знаците показват последните ти отговори, най-новият е вдясно.')}</p>`;
+}
+const lookup=()=>Object.entries(GLOSS).map(([w,g])=>({w,en:g[1]})).sort((a,b)=>a.w.localeCompare(b.w,'bg'));
+const findRows=q=>{q=q.trim().toLowerCase();const l=lookup().filter(x=>!q||x.w.includes(q)||plain(x.w).includes(q)||x.en.toLowerCase().includes(q));return l.length?l.map(x=>`<li><div><b>${tap(x.w)}</b> ${tr(x.w)}<small>${esc(x.en)}</small></div></li>`).join(''):`<li>${X('No match. Try part of the word.','Няма такава дума. Опитай с част от нея.')}</li>`};
+const findHTML=()=>`<div class="top"><button class="quit" data-act="home" aria-label="Back">←</button><h2>${X('Look up a word','Потърси дума')}</h2></div><input id="find" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${X('Bulgarian, English or how it sounds','Български, английски или как звучи')}" aria-label="Search words" value="${esc(S.find)}"><p class="small">${X('Bold shows where the stress goes.','Удебелената гласна носи ударението.')}</p><ul class="list" id="found">${findRows(S.find)}</ul>`;
+function doneHTML(){
+  const left=S.missed.filter(id=>P.carry.includes(id)),n=left.length,tot=S.right+S.almost+S.wrong;
+  if(n)return `<div class="done"><h2>${X('Almost done','Почти готово')}</h2><p class="big2">${tot-S.wrong} ${X('of','от')} ${tot}</p><p>${X(n===1?'One card to come back to:':n+' cards to come back to:',n===1?'Една карта за поправка:':n+' карти за поправка:')}</p><ul class="list">${left.map(id=>`<li><div><b>${esc(BY[id].bulgarian)}</b></div></li>`).join('')}</ul><button class="primary" data-act="again">${X(n===1?'Try it again now':'Try them again now','Опитай пак сега')}</button><button class="ghost" data-act="table">${X(n===1?'Save it for next round':'Save them for next round','Запази за следващия рунд')}</button></div>`;
+  return `<div class="done"><h2>Готово!</h2>${S.retry?`<p>${X('You fixed every card you missed.','Поправи всички грешки.')}</p>`:`<p class="big2">${S.right+S.almost} ${X('of','от')} ${tot}</p><p>${X('That’s it for this round.','Това беше за този рунд.')}</p>`}<button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Another round','Още един рунд')}</button><button class="ghost" data-act="home">${X('Home','Начало')}</button></div>`;
+}
+const closePop=()=>{$('#pop').hidden=true};
+function render(){
+  closePop();document.documentElement.lang='bg';
+  $('header p').textContent=X('A few minutes of Bulgarian at a time','По няколко минути български');
+  document.body.classList.toggle('in',S.view!=='home');
+  document.body.classList.toggle('fbk',!!(S.view==='session'&&S.fb));
+  const app=$('#app');
+  if(S.view==='session'){
+    const c=prep(S.q[S.pos]);
+    app.innerHTML=`<div class="top"><button class="quit" data-act="quit" aria-label="Stop session">✕</button><span class="bar"><i style="width:${Math.round(S.pos/S.q.length*100)}%"></i></span></div>${(c.back||S.retry)&&c.k!=='meet'?`<p class="again">${X('One you missed','Тази я сгреши')}</p>`:''}<section>${cardHTML(c)}</section>${S.fb?sheetHTML():''}`;
+    if(c.k==='type'&&!S.fb){const i=$('#typed');try{i&&i.focus()}catch(e){}}
+  }else app.innerHTML={home:homeHTML,topic:topicHTML,find:findHTML,done:doneHTML}[S.view]();
+}
+function go(view,o={}){S={...S,view,fb:null,msg:'',...o};window.scrollTo(0,0);render()}
+function startSession(topic){
+  const q=build(topic);
+  if(!q.length){go('home',{msg:chosen().length||scope!=='all'?X('That topic has no cards for the kind of practice you picked. Choose another kind, or Everything.','В тази тема няма карти за избраното упражнение. Избери друго или „Всичко“.'):X('Nothing to practise in that topic yet.','В тази тема още няма какво да се упражнява.')});return}
+  go('session',{topic,q,pos:0,right:0,almost:0,wrong:0,missed:[],retry:false});autoSay();
+}
+function retryMissed(){
+  const q=shuffle(S.missed.filter(id=>P.carry.includes(id))).map(id=>({id,k:S.kinds?.[id]||kind(BY[id])}));
+  go('session',{q,pos:0,retry:true});autoSay();
+}
+function autoSay(){if(S.view!=='session')return;const c=S.q[S.pos];if(['meet','listen','dictate','lhear','lpick'].includes(c.k))say(speakText(c))}
+function advance(){S.pos++;S.fb=null;if(S.pos>=S.q.length)S.view='done';window.scrollTo(0,0);render();autoSay()}
+function finish(res){
+  const c=S.q[S.pos],peek=!!c.peek;
+  if(peek&&res==='right')res='almost';
+  if(!S.retry)S[res]++;
+  grade(c.id,res,S.retry);
+  if(res==='wrong'){
+    if(S.retry)S.q.push({id:c.id,k:c.k});
+    else{if(!S.missed.includes(c.id))S.missed.push(c.id);S.kinds={...S.kinds,[c.id]:c.k}}
+  }
+  S.fb={res,peek,diff:c.diff||''};render();say(speakText(c));
+}
+function checkTyped(){
+  const c=S.q[S.pos],inp=$('#typed'),raw=inp?inp.value:'';
+  if(!raw.trim())return;
+  c.val=raw;
+  if(/[a-z]/i.test(raw)&&!/[\u0400-\u04FF]/.test(raw)){c.hint=X('Those look like English letters. Switch to your Bulgarian keyboard with the globe key and try again.','Това са английски букви. Смени клавиатурата с бутона глобус и опитай пак.');render();return}
+  const e=norm(BY[c.id].bulgarian),D=diff(norm(raw),e),tol=e.length>8?2:1;
+  const res=D.d===0?'right':D.d<=tol?'almost':'wrong';
+  c.diff=res==='right'?'':res==='almost'?`${X('You typed','Ти написа')}: ${esc(raw)}<br>${X('Difference','Разлика')}: ${D.html}`:`${X('You typed','Ти написа')}: ${esc(raw)}`;
+  finish(res);
+}
+function look(b){
+  const w=b.dataset.w,g=GLOSS[w.toLowerCase()],p=$('#pop'),c=S.view==='session'&&!S.fb?S.q[S.pos]:null;
+  // On a single-word question the meaning is the answer, so only the sound is shown
+  const hide=c&&c.k==='read'&&BY[c.id].type==='word';
+  if(c&&c.k!=='meet'&&!hide)c.peek=1;
+  p.innerHTML=`<p class="pron">${tr(w)}</p><p>${hide?X('Meaning after you answer','Значението е след отговора'):esc(g?.[1]||X('No meaning yet','Още няма значение'))}</p>${can(w)?`<button class="say" data-act="sayw" data-w="${esc(w)}" aria-label="Play ${esc(w)}">${ICON}</button>`:''}`;
+  p.hidden=false;
+  const r=b.getBoundingClientRect(),h=p.offsetHeight,wd=p.offsetWidth;
+  p.style.left=Math.max(10,Math.min(document.documentElement.clientWidth-wd-10,r.left+r.width/2-wd/2))+'px';
+  p.style.top=(r.top>h+12?r.top-h-8:r.bottom+8)+'px';
+  say(w);
+}
+let armed=false;
+const bm=t=>{const el=$('#bmsg');if(el)el.textContent=t};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b){if(!e.target.closest('#pop'))closePop();return}
+  const act=b.dataset.act,c=S.q[S.pos];
+  if(act==='look'){look(b);return}
+  if(act==='scope'){scope=b.dataset.m;try{localStorage.setItem('mnichko-scope',scope)}catch(e){}refreshHome();return}
+  if(act==='kind'){const k=b.dataset.k;picks=!k?[]:picks.includes(k)?picks.filter(x=>x!==k):[...picks,k];try{localStorage.setItem('mnichko-kinds',JSON.stringify(picks))}catch(e){}refreshHome();return}
+  if(act==='quiet'){quiet=b.dataset.m==='off';try{localStorage.setItem('mnichko-quiet',quiet?'1':'')}catch(e){}if(quiet)hush();note='';refreshHome();return}
+  if(act==='lang'){lang=b.dataset.m;try{localStorage.setItem('mnichko-lang',lang)}catch(e){}const y=scrollY;render();window.scrollTo(0,y);$('#settings')?.scrollIntoView({block:'start'});return}
+  if(act==='sheet'){refreshSheet();return}
+  if(act==='usepaste'){try{applySheet($('#paste').value);pasteBox=false;render()}catch(err){sheetNote=X('That didn’t look like the whole sheet. Copy it again with its first row (bulgarian, english, topic).','Това не прилича на цялата таблица. Копирай я пак заедно с първия ред (bulgarian, english, topic).');const v=$('#paste')?.value;refreshHome();if($('#paste'))$('#paste').value=v}return}
+  if(act==='sound'){pickSound(b.dataset.m);return}
+  if(act==='sayw'){say(b.dataset.w);return}
+  if(act==='start'){startSession(b.dataset.t||'');return}
+  if(act==='again'){retryMissed();return}
+  if(act==='table'){go('home',{msg:X('Saved. Your next round starts with the cards you missed.','Запазено. Следващият рунд започва със сгрешените карти.')});return}
+  if(act==='topic'){go('topic',{topic:b.dataset.t});return}
+  if(act==='find'){go('find',{find:''});return}
+  if(act==='home'||act==='quit'){go('home');return}
+  if(act==='copy'){const code=JSON.stringify(P);const t=$('#restore');Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>bm(X('Copied. Paste it into a note to keep it safe.','Копирано. Постави го в бележка.'))).catch(()=>{if(t){t.value=code;t.select()}bm(X('Copy the code from the box above.','Копирай кода от полето горе.'))});return}
+  if(act==='restore'){try{const v=JSON.parse(($('#restore')||{}).value||'');if(!v||!v.items||typeof v.items!=='object')throw 0;P=upgrade(v);save();go('home',{msg:X('Progress restored.','Напредъкът е възстановен.')})}catch(err){bm(X('That code didn’t work. Check that you pasted all of it.','Кодът не проработи. Провери дали е целият.'))}return}
+  if(act==='reset'){if(!armed){armed=true;b.textContent=X('Tap again to erase everything','Докосни пак, за да изтриеш всичко');return}armed=false;P=fresh();save();go('home',{msg:X('Progress reset.','Напредъкът е изтрит.')});return}
+  if(act==='say'){if(c)say(speakText(c));return}
+  if(act==='next'){if(c.k==='meet'&&!started(c.id)){const n=Date.now();P.items[c.id]={b:0,d:n,l:n,g:0,h:[]};save()}advance();return}
+  if(S.fb||S.view!=='session')return;
+  if(act==='opt'){c.pick=+b.dataset.i;render();$(`.opt[data-i="${c.pick}"]`)?.focus({preventScroll:true});if(audible(c))say(c.opts[c.pick].t);return}
+  if(act==='pair'){
+    const id=b.dataset.id,side=b.dataset.side;c.bad=null;
+    if(side==='l'&&!(c.sel&&c.sel.side==='r'))say(speakOf(BY[id]));
+    if(!c.sel||c.sel.side===side)c.sel={side,id};
+    else{
+      const l=side==='l'?id:c.sel.id,r=side==='r'?id:c.sel.id;c.sel=null;
+      if(l===r){
+        c.done.push(l);
+        // One slip still counts, but the card comes back sooner; two count as a miss
+        const n=c.miss[l]||0,res=n>1?'wrong':n?'almost':'right';S[res]++;grade(l,res);
+        if(res==='wrong'&&!S.missed.includes(l))S.missed.push(l);
+        if(side==='l')say(speakOf(BY[l]));
+      }else{c.miss[l]=(c.miss[l]||0)+1;c.bad={l,r}}
+    }
+    render();$(`.pair[data-side="${side}"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return}
+  if(act==='submit'){if(c.pick!=null)finish(c.opts[c.pick].ok?'right':'wrong');return}
+  if(act==='tile'){c.placed.push(+b.dataset.i);render();return}
+  if(act==='untile'){c.placed.splice(+b.dataset.i,1);render();return}
+  if(act==='check'){const built=c.placed.map(i=>c.tiles[i]).join(' '),exp=BY[c.id].bulgarian;finish(built===exp?'right':'wrong');return}
+  if(act==='typecheck'){checkTyped();return}
+  if(act==='skip'){S.q.splice(S.pos,1);S.pos--;advance();return}
+});
+document.addEventListener('input',e=>{if(e.target.id==='find'){S.find=e.target.value;$('#found').innerHTML=findRows(S.find)}else if(e.target.id==='typed')S.q[S.pos].val=e.target.value});
+document.addEventListener('scroll',closePop,{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop();if(e.key==='Enter'&&e.target.id==='typed'&&!S.fb){e.preventDefault();checkTyped()}});
+// A page already open on the first version hands over a session this version can't continue: start at home
+const boot=d=>{if(d&&d.v===2&&d.view&&Array.isArray(d.q)&&d.q.every(c=>(c.ids||[c.id]).every(id=>BY[id])))S=d;render()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
