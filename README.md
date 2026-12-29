@@ -1,5 +1,7 @@
 # Мъничко
 
+**Open the app: https://hiweller.github.io/mnichko/**
+
 A small app for learning Bulgarian a few minutes at a time. It works on a phone, with or without a signal.
 
 ## Adding or removing words
