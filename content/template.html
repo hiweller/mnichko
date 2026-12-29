@@ -155,20 +155,27 @@ const ICON='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><
 // ---------- content ----------
 const NAMES={'greetings & zoom':'greetings','the cat':'cat','texting & shopping':'texting','first words':'words','sound it out':'soundalikes'};
 const WORD=/[\u0400-\u04ff]+(?:-[\u0400-\u04ff]+)*/g;
-let ITEMS=[],BY={},LETTERS=[],WORDS=[],cardOf={};
+let ALL=[],OFF=[],WAIT=0,ITEMS=[],BY={},LETTERS=[],WORDS=[],cardOf={};
+const bare=t=>t.toLowerCase().replace(/[.!?]/g,'');
 function load(rows){
   ITEMS=rows.filter(r=>(r.active||'yes').trim().toLowerCase()!=='no'&&r.bulgarian).map(r=>({...r}));
   ITEMS.forEach(r=>{r.slots=(r.slot_options||'').split('|').filter(Boolean).map(s=>{const [bg,en]=s.split('=');return{bg:(bg||'').trim(),en:(en||'').trim()}})});
   // "#food" as the choices means every single word in that section
   const plainEn=t=>t.replace(/\s*\(.*?\)/g,'');
   ITEMS.forEach(r=>{const m=/^#\s*(.+)$/.exec(r.slot_options||'');if(m){const k=m[1].trim().toLowerCase(),t=NAMES[k]||k;r.auto=1;r.slots=ITEMS.filter(w=>w.type==='word'&&w.topic===t).map(w=>({bg:w.bulgarian,en:plainEn(w.english),id:w.id}))}});
-  ITEMS=ITEMS.filter(r=>!(r.auto&&r.slots.length<2));
-  ITEMS.forEach(r=>{if(r.type==='template'&&r.slots.length<2)r.type='phrase'});
-  BY=Object.fromEntries(ITEMS.map(r=>[r.id,r]));
-  LETTERS=ITEMS.filter(r=>r.type==='letter');WORDS=ITEMS.filter(r=>r.type==='word');
+  // A sentence with a blank waits until it has at least two choices
+  const n=ITEMS.length;ITEMS=ITEMS.filter(r=>!(r.bulgarian.includes('___')&&r.slots.length<2));WAIT=n-ITEMS.length;
   // Optional "stress" column: the word or phrase with its stressed vowel as a capital, such as котарАк
   ITEMS.forEach(r=>(r.stress||'').match(WORD)?.forEach(w=>{const at=[...w].map((c,i)=>'АЕИОУЪЮЯ'.includes(c)?i:-1).filter(i=>i>=0).pop();if(at==null)return;const l=w.toLowerCase();GLOSS[l]=[l.slice(0,at+1)+'\u0301'+l.slice(at+1),GLOSS[l]?.[1]||(r.type==='word'?r.english:''),...(GLOSS[l]||[]).slice(2)]}));
-  cardOf={};WORDS.forEach(w=>{const k=w.bulgarian.toLowerCase().replace(/[.!?]/g,'');cardOf[k]=w.id;if(!/\s/.test(k)&&!GLOSS[k])GLOSS[k]=[k,w.english]});
+  ITEMS.forEach(w=>{const k=bare(w.bulgarian);if(w.type==='word'&&!/\s/.test(k)&&!GLOSS[k])GLOSS[k]=[k,w.english]});
+  ALL=ITEMS;sift();
+}
+// Leaves out the topics she has put away
+function sift(){
+  ITEMS=ALL.filter(r=>!OFF.includes(r.topic));
+  BY=Object.fromEntries(ITEMS.map(r=>[r.id,r]));
+  LETTERS=ITEMS.filter(r=>r.type==='letter');WORDS=ITEMS.filter(r=>r.type==='word');
+  cardOf=Object.fromEntries(WORDS.map(w=>[bare(w.bulgarian),w.id]));
 }
 // ---- reading the Google Sheet: a CSV download, or cells copied and pasted (tab separated)
 function cells(text){
@@ -180,6 +187,7 @@ function cells(text){
     else if(c!=='\r'){v+=c;fresh=false}}
   out.at(-1).push(v);return out.filter(r=>r.some(x=>x.trim()));
 }
+const HOME=Object.fromEntries(DATA.map(d=>[d.id,d.topic]));
 function readSheet(text){
   const t=cells(text.replace(/^\ufeff/,'')),head=(t.shift()||[]).map(h=>h.trim().toLowerCase());
   if(!['bulgarian','english','topic'].every(h=>head.includes(h)))throw new Error('head');
@@ -192,23 +200,24 @@ function readSheet(text){
     // A row without an id is known by its Bulgarian text
     r.id=r.id||'X:'+r.bulgarian.toLowerCase();
     r.type=r.type.toLowerCase()||(r.bulgarian.includes('___')?'template':/\s/.test(r.bulgarian)?'phrase':'word');
-    const k=r.topic.toLowerCase()||'other';r.topic=NAMES[k]||k;
+    // A new row without a topic goes into this month's section, and stays there
+    const k=r.topic.toLowerCase()||HOME[r.id]||`added ${new Date().toLocaleString('en',{month:'long'}).toLowerCase()} ${new Date().getFullYear()}`;r.topic=NAMES[k]||k;
     if(!seen.has(r.id)){seen.add(r.id);rows.push(r)}
   }
   if(!rows.length)throw new Error('empty');
   // Words drafted here are kept until the sheet has them too
-  return[...rows,...DATA.filter(d=>d.x&&!seen.has(d.id)&&(!seen.has('S01')||d.topic.startsWith('added ')))];
+  return seen.has('S01')?rows:[...rows,...DATA.filter(d=>d.x&&!seen.has(d.id))];
 }
 let sheetAt=0;
 {let rows=DATA;
-try{const v=JSON.parse(localStorage.getItem('mnichko-sheet'));if(v&&v.t>BUILT&&Array.isArray(v.rows)&&v.rows.length){rows=v.rows;sheetAt=v.t}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('mnichko-sheet'));if(v&&v.t>BUILT&&Array.isArray(v.rows)&&v.rows.length){rows=v.rows;sheetAt=v.t;rows.forEach(r=>HOME[r.id]??=r.topic)}}catch(e){}
 load(rows);}
 function applySheet(text){
-  const before=new Set(ITEMS.map(r=>r.id)),rows=readSheet(text);
-  load(rows);sheetAt=Date.now();
+  const before=new Set(ALL.map(r=>r.id)),rows=readSheet(text);
+  rows.forEach(r=>HOME[r.id]=r.topic);load(rows);sheetAt=Date.now();
   try{localStorage.setItem('mnichko-sheet',JSON.stringify({t:sheetAt,rows}))}catch(e){}
-  const now=new Set(ITEMS.map(r=>r.id)),add=[...now].filter(x=>!before.has(x)).length,gone=[...before].filter(x=>!now.has(x)).length;
-  go('home',{msg:X(`Words updated: ${add} new, ${gone} removed, ${now.size} cards in all.`,`Думите са обновени: ${add} нови, ${gone} премахнати, общо ${now.size} карти.`)});
+  const now=new Set(ALL.map(r=>r.id)),add=[...now].filter(x=>!before.has(x)).length,gone=[...before].filter(x=>!now.has(x)).length;
+  go('home',{msg:X(`Words updated: ${add} new, ${gone} removed, ${now.size} cards in all.`,`Думите са обновени: ${add} нови, ${gone} премахнати, общо ${now.size} карти.`)+(WAIT?X(` ${WAIT} waiting for words to fill the blank.`,` ${WAIT} чакат думи за празното място.`):'')});
 }
 let pasteBox=false,sheetNote='';
 async function refreshSheet(){
@@ -217,11 +226,15 @@ async function refreshSheet(){
   catch(e){pasteBox=true;sheetNote='';refreshHome()}
 }
 const isSame=r=>r.topic==='soundalikes';
-const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котаракът'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'food',n:'Food',bg:'Храна'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
-// A section called "added <month> <year>" is a batch of new rows. The newest batch comes first.
+const TOPICS=[{k:'alphabet',n:'Alphabet',bg:'Азбука'},{k:'soundalikes',n:'Sound it out',bg:'Прочети',d:['Names, places and words you already know','Имена, места и познати думи']},{k:'words',n:'First words',bg:'Думи',d:['Single words from the phrases','Отделни думи от фразите']},{k:'food',n:'Food',bg:'Храна'},{k:'greetings',n:'Greetings & Zoom',bg:'Поздрави'},{k:'cat',n:'The cat',bg:'Котаракът'},{k:'affection',n:'Affection',bg:'Нежности'},{k:'texting',n:'Texting & shopping',bg:'Съобщения'}];
+// A section called "added <month> <year>" is a batch of new rows. They come after the basics, oldest first.
 const MONTHS=[['january','януари'],['february','февруари'],['march','март'],['april','април'],['may','май'],['june','юни'],['july','юли'],['august','август'],['september','септември'],['october','октомври'],['november','ноември'],['december','декември']];
 function batch(t){const m=/^added (\w+) (\d{4})$/.exec(t),i=m?MONTHS.findIndex(x=>x[0]===m[1]):-1;return i<0?null:{k:t,at:m[2]*12+i,n:`Added ${m[1][0].toUpperCase()+m[1].slice(1)} ${m[2]}`,bg:`Добавени през ${MONTHS[i][1]} ${m[2]}`}}
-const topicList=()=>{const k=new Set(TOPICS.map(t=>t.k)),extra=uniq(ITEMS.map(r=>r.topic)).filter(t=>t&&!k.has(t)),B=extra.map(batch).filter(Boolean).sort((a,b)=>b.at-a.at);return[...B,...TOPICS.filter(t=>ITEMS.some(r=>r.topic===t.k)),...extra.filter(t=>!batch(t)).map(t=>({k:t,n:t[0].toUpperCase()+t.slice(1),bg:''}))]};
+const topicList=()=>{const k=new Set(TOPICS.map(t=>t.k)),extra=uniq(ITEMS.map(r=>r.topic)).filter(t=>t&&!k.has(t)),B=extra.map(batch).filter(Boolean).sort((a,b)=>a.at-b.at),L=[...TOPICS.filter(t=>ITEMS.some(r=>r.topic===t.k)),...extra.filter(t=>!batch(t)).map(t=>({k:t,n:t[0].toUpperCase()+t.slice(1),bg:''})),...B];return[...L.filter(t=>!mastered(t.k)),...L.filter(t=>mastered(t.k))]};
+// Mastered: every card started, and nine in ten still remembered after a week. It moves to the bottom.
+const mastered=t=>{const a=ITEMS.filter(r=>r.topic===t);return a.length>0&&a.every(r=>started(r.id))&&a.filter(r=>['week','month'].includes(level(r.id))).length>=a.length*.9};
+const nameOf=k=>TOPICS.find(t=>t.k===k)||batch(k)||{k,n:k[0].toUpperCase()+k.slice(1),bg:''};
+function putAway(k,off){OFF=OFF.filter(x=>x!==k);if(off)OFF.push(k);P.off=OFF;save();sift()}
 const FONTS=[{f:"'Sofia Sans'",n:'Sofia Sans'},{f:"'PT Serif'",n:'PT Serif'},{f:"'Lora'",n:'Lora italic',i:1},{f:"'Comfortaa'",n:'Comfortaa'},{f:"'PT Mono'",n:'PT Mono'},{f:"'Lobster'",n:'Lobster'},{f:"'Caveat'",n:'Caveat',h:1},{f:"'Bad Script'",n:'Bad Script',h:1},{f:"'Marck Script'",n:'Marck Script',h:1}];
 const HAND=[2,5,6,7,8];
 const fs=i=>{const F=FONTS[i]||FONTS[0];return `font-family:${F.f},serif;font-style:${F.i?'italic':'normal'}`};
@@ -262,6 +275,7 @@ function upgrade(p){
 }
 let P=fresh();
 try{P=upgrade(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const useOff=()=>{OFF=Array.isArray(P.off)?P.off:[];sift()};useOff();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const box=id=>P.items[id]?.b||0;
 const carried=()=>P.carry.filter(id=>BY[id]);
@@ -297,7 +311,7 @@ function level(id){
 // ---------- sound ----------
 // Only Bulgarian is ever spoken: by the clips that come with the app, or by a Bulgarian voice on the device.
 // clips.json maps text (as in norm) to an MP3 in base64. One file per clip lives in the project's audio folder.
-const LANG='bg-BG',SAMPLE='Здравей! Много се радвам да те видя. Котаракът пак е ял от маслото.';
+const LANG='bg-BG',SAMPLE='Здравей! Много се радвам да те видя. Котката пак е яла от маслото.';
 let voice=null,clips={},mode='clip',quiet=false,note='',playing=null,turn=0;
 try{mode=localStorage.getItem('mnichko-voice')==='device'?'device':'clip';quiet=localStorage.getItem('mnichko-quiet')==='1'}catch(e){}
 const norm=s=>s.toLowerCase().replace(/[.,!?;:"'„“”«»—–\-]/g,' ').replace(/\s+/g,' ').trim();
@@ -384,11 +398,14 @@ function pool(topic){
   return scope==='words'?w:scope==='sentences'?f:topic?[...w,...f]:ITEMS;
 }
 function newCards(topic,n){
-  const un=pool(topic).filter(r=>!started(r.id)&&allowed(r).length);
+  let un=pool(topic).filter(r=>!started(r.id)&&allowed(r).length);
+  // In a mixed round, new cards come from the basics until none are left, then from one monthly section at a time, oldest first
+  if(!topic){const at=r=>batch(r.topic)?.at||0,now=Math.min(...un.map(at));un=un.filter(r=>at(r)===now)}
   if(DRILL.includes(topic)||(topic&&scope!=='all'))return un.slice(0,n);
   // Inside a section: the words of the next sentence first, then the sentence
   if(topic)return uniq([...un.filter(sentence).flatMap(f=>[...needs(f).map(id=>BY[id]).filter(x=>un.includes(x)),f]),...un]).slice(0,n);
-  const L=un.filter(r=>r.type==='letter'),A=un.filter(isSame),W=un.filter(r=>r.type==='word'&&!isSame(r));
+  const L=un.filter(r=>r.type==='letter'),A=un.filter(isSame);
+  const W=un.filter(r=>r.type==='word'&&!isSame(r));
   const groups=topicList().map(t=>un.filter(r=>r.topic===t.k&&sentence(r)&&(ready(r)||scope==='sentences'))).filter(g=>g.length);
   const F=[];for(let i=0;groups.some(g=>i<g.length);i++)groups.forEach(g=>{if(g[i])F.push(g[i])});
   F.sort((a,b)=>parts(a).length-parts(b).length);
@@ -612,7 +629,8 @@ function homeHTML(){
   <section id="prac">${pracHTML()}</section>
   <button class="ghost wide" data-act="find">${X('Look up a word','Потърси дума')}</button>
   <h2>${X('Or pick a topic','Или избери тема')}</h2>
-  <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="start" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
+  <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="start" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${mastered(t.k)?`<small>${X('Mastered','Усвоена')}</small>`:t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
+  ${OFF.length?`<h3>${X('Topics you put away','Прибрани теми')}</h3><div class="row">${OFF.map(k=>`<button class="ghost" data-act="back" data-t="${esc(k)}">${X('Bring back','Върни')}: ${esc(X(nameOf(k).n,nameOf(k).bg||nameOf(k).n))}</button>`).join('')}</div>`:''}
   <p class="note">${X('“Remembered” means you got it right after at least a day away. Repeating a card on the same day doesn’t count.','„Запомнени“ са картите, които знаеш поне ден по-късно. Повторенията в същия ден не се броят.')}</p>
   <section id="settings">${settingsHTML()}</section>
   <p class="note">${X('Progress is saved in this browser only.','Напредъкът се пази само в този браузър.')}</p>`;
@@ -624,7 +642,8 @@ function topicHTML(){
   return `<div class="top"><button class="quit" data-act="home" aria-label="Back">←</button><h2>${esc(t&&X(t.n,t.bg||t.n))}</h2></div><p class="stats">${summary(all)}</p>${meter(all)}
   <button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Practise this topic','Упражни тази тема')}</button>
   ${LEVELS.map(L=>{const l=all.filter(r=>level(r.id)===L.k);return l.length?`<h3><i class="key ${L.k}"></i>${X(...L.n)} (${l.length})</h3>${L.d?`<p class="small">${X(...L.d)}</p>`:''}<ul class="list">${l.map(itemRow).join('')}</ul>`:''}).join('')}
-  <p class="note">${X('The marks show your latest answers, newest on the right.','Знаците показват последните ти отговори, най-новият е вдясно.')}</p>`;
+  <p class="note">${X('The marks show your latest answers, newest on the right.','Знаците показват последните ти отговори, най-новият е вдясно.')}</p>
+  <button class="ghost wide" data-act="away" data-t="${esc(S.topic)}">${X('Put this topic away','Прибери тази тема')}</button><p class="small">${X('Its cards stop coming up. Your progress is kept, and you can bring it back from the home page.','Картите ѝ няма да се появяват. Напредъкът се пази и можеш да я върнеш от началната страница.')}</p>`;
 }
 const lookup=()=>Object.entries(GLOSS).map(([w,g])=>({w,en:g[1]})).sort((a,b)=>a.w.localeCompare(b.w,'bg'));
 const findRows=q=>{q=q.trim().toLowerCase();const l=lookup().filter(x=>!q||x.w.includes(q)||plain(x.w).includes(q)||x.en.toLowerCase().includes(q));return l.length?l.map(x=>`<li><div><b>${tap(x.w)}</b> ${tr(x.w)}<small>${esc(x.en)}</small></div></li>`).join(''):`<li>${X('No match. Try part of the word.','Няма такава дума. Опитай с част от нея.')}</li>`};
@@ -712,10 +731,11 @@ document.addEventListener('click',e=>{
   if(act==='table'){go('home',{msg:X('Saved. Your next round starts with the cards you missed.','Запазено. Следващият рунд започва със сгрешените карти.')});return}
   if(act==='topic'){go('topic',{topic:b.dataset.t});return}
   if(act==='find'){go('find',{find:''});return}
+  if(act==='away'||act==='back'){const k=b.dataset.t,n=nameOf(k),off=act==='away';putAway(k,off);go('home',{msg:off?X(`${n.n} is put away. You can bring it back below the topics.`,`„${n.bg||n.n}“ е прибрана. Можеш да я върнеш под темите.`):X(`${n.n} is back.`,`„${n.bg||n.n}“ се върна.`)});return}
   if(act==='home'||act==='quit'){go('home');return}
   if(act==='copy'){const code=JSON.stringify(P);const t=$('#restore');Promise.resolve().then(()=>navigator.clipboard.writeText(code)).then(()=>bm(X('Copied. Paste it into a note to keep it safe.','Копирано. Постави го в бележка.'))).catch(()=>{if(t){t.value=code;t.select()}bm(X('Copy the code from the box above.','Копирай кода от полето горе.'))});return}
-  if(act==='restore'){try{const v=JSON.parse(($('#restore')||{}).value||'');if(!v||!v.items||typeof v.items!=='object')throw 0;P=upgrade(v);save();go('home',{msg:X('Progress restored.','Напредъкът е възстановен.')})}catch(err){bm(X('That code didn’t work. Check that you pasted all of it.','Кодът не проработи. Провери дали е целият.'))}return}
-  if(act==='reset'){if(!armed){armed=true;b.textContent=X('Tap again to erase everything','Докосни пак, за да изтриеш всичко');return}armed=false;P=fresh();save();go('home',{msg:X('Progress reset.','Напредъкът е изтрит.')});return}
+  if(act==='restore'){try{const v=JSON.parse(($('#restore')||{}).value||'');if(!v||!v.items||typeof v.items!=='object')throw 0;P=upgrade(v);save();useOff();go('home',{msg:X('Progress restored.','Напредъкът е възстановен.')})}catch(err){bm(X('That code didn’t work. Check that you pasted all of it.','Кодът не проработи. Провери дали е целият.'))}return}
+  if(act==='reset'){if(!armed){armed=true;b.textContent=X('Tap again to erase everything','Докосни пак, за да изтриеш всичко');return}armed=false;P=fresh();save();useOff();go('home',{msg:X('Progress reset.','Напредъкът е изтрит.')});return}
   if(act==='say'){if(c)say(speakText(c));return}
   if(act==='next'){if(c.k==='meet'&&!started(c.id)){const n=Date.now();P.items[c.id]={b:0,d:n,l:n,g:0,h:[]};save()}advance();return}
   if(S.fb||S.view!=='session')return;

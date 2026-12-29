@@ -97,9 +97,9 @@ F07,Имаме ли нужда от още ___?,Do we need more ___?,food,templa
 F08,Какво има за вечеря?,What's for dinner?,food,phrase,,,yes,
 F09,Много е вкусно!,It's delicious!,food,phrase,,,yes,
 F10,Да поръчаме пица!,Let's order pizza!,food,phrase,,,yes,
-C20,Котаракът пак иска ___.,The cat wants ___ again.,cat,template,#food,,yes,
-D01,Котаракът никога не е ял.,The cat has never eaten.,added december 2026,phrase,,,yes,
-D02,Котаракът никога не е бил хранен.,The cat has never been fed.,added december 2026,phrase,,,yes,
+C20,Котката пак иска ___.,The cat wants ___ again.,cat,template,#food,,yes,
+D01,Котката никога не е яла.,The cat has never eaten.,added december 2026,phrase,,,yes,
+D02,Котката никога не е била хранена.,The cat has never been fed.,added december 2026,phrase,,,yes,
 D03,Котката открадна ___.,The cat stole ___.,added december 2026,template,сиренето=the cheese|тоалетната хартия=the toilet roll|ключовете ми=my keys|монета=a coin|маслото=the butter|чорапа ми=my sock|пилето=the chicken|дистанционното=the remote|боровинките=the blueberries|стола=the chair|вечерята ми=my dinner|метрото=the subway|сърцето ми=my heart,,yes,
 D04,Какво има в ___ ти?,What's in your ___?,added december 2026,template,устата=mouth|ръката=hand|джоба=pocket|чантата=bag|косата=hair,,yes,
 D05,Какво има по ___ ти?,What's on your ___?,added december 2026,template,лицето=face|ръката=hand|крака=leg|коляното=knee|носа=nose|косата=hair,ръка is both hand and arm,yes,
@@ -126,6 +126,10 @@ D25,Метрото не работи.,The subway is broken.,added december 2026,
 D26,Има закъснения до двадесет минути по Червената линия.,There are delays of up to 20 minutes on the Red Line.,added december 2026,phrase,,,yes,
 D27,Как се казва това на български?,How do you say this in Bulgarian?,added december 2026,phrase,,,yes,
 D28,Ще освобождавам други народи.,I will free other people.,added december 2026,phrase,,"A Bulgarian national hero, asked what he would do once Bulgaria was free",yes,
+D53,Ще освобождаваш други народи.,You will free other people.,added december 2026,phrase,,"-ш at the end = you",yes,
+D54,Той ще освобождава други народи.,He will free other people.,added december 2026,phrase,,"No -м or -ш at the end = he or she",yes,
+D55,Тя ще освобождава други народи.,She will free other people.,added december 2026,phrase,,,yes,
+C21,котарак,"tomcat, male cat",cat,word,,,yes,котара́к
 D29,"Акъл море, глава ___.","Knowledge is ocean, head is ___.",added december 2026,template,шамандура=a buoy|тухла=a brick,,yes,
 D30,гадно,gross,added december 2026,word,,,yes,га́дно
 D31,манджа,meal,added december 2026,word,,,yes,ма́нджа

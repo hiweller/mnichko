@@ -26,13 +26,28 @@ TOPICS = {"greetings & zoom": "greetings", "the cat": "cat", "texting & shopping
           "first words": "words", "sound it out": "soundalikes"}
 
 
+FIRST = os.path.join(HERE, "first-seen.csv")
+
+
+def month(key, seen={}):
+    """A row without a topic goes into a section for the month it first appeared, kept in first-seen.csv."""
+    if not seen and os.path.exists(FIRST):
+        with open(FIRST, encoding="utf-8") as f:
+            seen.update(csv.reader(f))
+    if key not in seen:
+        seen[key] = "added " + time.strftime("%B %Y").lower()
+        with open(FIRST, "w", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows(seen.items())
+    return seen[key]
+
+
 def tidy(r):
     bg = r["bulgarian"] = unicodedata.normalize("NFC", re.sub(r"_{2,}", "___", r["bulgarian"].strip()))
     if not (r.get("id") or "").strip():
         r["id"] = "X:" + bg.lower()
     if not (r.get("type") or "").strip():
         r["type"] = "template" if "___" in bg else "phrase" if " " in bg else "word"
-    t = (r.get("topic") or "").strip().lower() or "other"
+    t = (r.get("topic") or "").strip().lower() or month(r["id"])
     r["topic"] = TOPICS.get(t, t)
     return r
 
@@ -41,7 +56,7 @@ def main():
     sheet, out = sys.argv[1:3]
     added = rows(os.path.join(HERE, "added-words.csv"))
     seen, data, gloss = set(), [], {}
-    main_rows = rows(sheet)
+    main_rows = [r for r in rows(sheet) if (r.get("english") or "").strip()]
     with open(os.path.join(HERE, "corrections.csv"), encoding="utf-8") as f:
         fix = {r["id"]: r for r in csv.DictReader(f)}
     for r in main_rows:
@@ -51,7 +66,7 @@ def main():
     # Once the sheet holds the added words (it has row S01), the sheet alone decides what is in the app.
     # The same rule and the same row clean-up are in template.html, for updating from inside the app.
     whole = any(r["id"] == "S01" for r in main_rows)
-    for r, extra in [(r, 0) for r in main_rows] + [(r, 1) for r in added if not whole or r["topic"].startswith("added ")]:
+    for r, extra in [(r, 0) for r in main_rows] + [(r, 1) for r in ([] if whole else added)]:
         if r["id"] not in seen:
             seen.add(r["id"])
             data.append({k: (r.get(k) or "").strip() for k in KEEP} | ({"x": 1} if extra else {}))

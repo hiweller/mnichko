@@ -10,11 +10,12 @@ Edit the [Google Sheet](https://docs.google.com/spreadsheets/d/1Mic0tKfpnE4qebj2
 
 | Column | What goes in it |
 |---|---|
-| `bulgarian`, `english`, `topic` | The only ones you need. A new topic name makes a new section. |
+| `bulgarian`, `english` | The only ones you need. |
+| `topic` | Optional. Left empty, the row goes into a section for the month it was added, such as "Added December 2026". A new topic name makes a new section. |
 | `active` | `no` hides a row. |
 | `stress` | Optional. The same text with the stressed vowel as a capital: `котарАк`. |
 | `tip` | Optional. A short note shown with the card. |
-| `slot_options` | For a sentence with a blank (`___`). Either choices, `хляб=bread\|мляко=milk`, or a whole section: `#food`. |
+| `slot_options` | For a sentence with a blank (`___`). Either choices, `хляб=bread\|мляко=milk`, or a whole section: `#food`. A sentence with a blank stays out of the app until it has at least two choices. |
 
 Leave `id` and `type` empty in new rows. If you change the wording of a row that has no `id`, the app treats it as a new card.
 
@@ -25,12 +26,16 @@ Leave `id` and `type` empty in new rows. If you change the wording of a row that
 
 ## Phrases from the family
 
-Phrases go on the second tab of the sheet: English, Bulgarian and a note, with `___` for a blank. In the note, say what can go in the blank, or "anything". That tab is not read automatically. Now and then the new rows are checked, the blanks filled, matching nouns added, and the lot moved into `content/added-words.csv` as a section named after the month, such as `added december 2026`.
+Add them to the same sheet, with only the Bulgarian and English filled in. For a sentence with a blank, someone fills in `slot_options` later, with each noun in the form the sentence needs: `ключовете ми=my keys`.
+
+## Order of topics
+
+New cards come from the basics first, then from the monthly sections, oldest first. A topic moves to the bottom once 90% of its cards are remembered after a week. Any topic can be put away from its own page.
 
 ## Adding a recording
 
 1. Record one word or sentence per file on a phone.
-2. Name the file after the text, exactly as in the sheet. Capitals and punctuation don't matter: `котаракът е гладен.m4a`.
+2. Name the file after the text, exactly as in the sheet. Capitals and punctuation don't matter: `котката е гладна.m4a`.
 3. Open the `recordings` folder here, choose Add file > Upload files, and commit.
 
 It replaces the computer voice for that card. To go back, delete the file from both `recordings` and `audio`.

@@ -35,7 +35,7 @@
 чу́ем|we hear (ще се чуем = we'll talk)|чувам
 наздра́ве|cheers, bless you
 ко́тка|cat
-ко́тката|the cat|котарак
+ко́тката|the cat|котка
 я́ла|has eaten (she)
 от|from, of
 ма́слото|the butter|масло
@@ -96,7 +96,7 @@
 бана́ни|bananas
 я́бълки|apples
 дома́ти|tomatoes
-ко́тешка|cat (as in cat food)|котарак
+ко́тешка|cat (as in cat food)|котка
 свъ́рши|ran out, finished
 мля́кото|the milk|мляко
 хля́бът|the bread|хляб
@@ -197,3 +197,6 @@
 ча́нтата|the bag|чанта
 черве́ната|the red
 чора́па|the sock|чорап
+хра́нена|fed (female)
+освобожда́ваш|(you) free
+освобожда́ва|(he, she) frees

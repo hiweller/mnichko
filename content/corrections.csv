@@ -1,18 +1,10 @@
 id,old_bulgarian,bulgarian,english,tip,active,topic
-C01,котка,котарак,cat (male),"котка is a cat in general, or a female",yes,
-C02,Котката пак е яла от маслото.,Котаракът пак е ял от маслото.,The cat got into the butter again.,"котарак = a male cat, котаракът = the cat",yes,
-C03,Котката пак е яла от ___.,Котаракът пак е ял от ___.,The cat got into ___ again.,,yes,
-C04,Котката събори ___.,Котаракът събори ___.,The cat knocked over ___.,,yes,
-C05,Котката спи ___.,Котаракът спи ___.,The cat is sleeping ___.,,yes,
-C06,Котката мяука на птиците.,Котаракът мяука на птиците.,The cat is yelling at the birds.,,yes,
-C07,Котката е гладна.,Котаракът е гладен.,The cat is hungry.,,yes,
-C08,"Котката се прави, че е гладна.","Котаракът се прави, че е гладен.",The cat is pretending to be hungry.,,no,
-C09,Нахрани ли котката?,Нахрани ли котарака?,Did you feed the cat?,,yes,
-C10,Котката повърна.,Котаракът повърна.,The cat threw up.,,yes,
-C11,Къде е котката?,Къде е котаракът?,Where's the cat?,,yes,
-C12,Котката се крие.,Котаракът се крие.,The cat is hiding.,,yes,
-C16,"Котката казва, че не е била тя.","Котаракът казва, че не е бил той.",The cat says it wasn't him.,,yes,
-C17,Котката е луда.,Котаракът е луд.,The cat is crazy.,,yes,
+C01,котка,котка,cat,"Fine for a male cat too. котарак is more like ""tomcat""",yes,
+C03,Котката пак е яла от ___.,Котката пак е яла от ___.,The cat got into ___ again.,,yes,
+C04,Котката събори ___.,Котката събори ___.,The cat knocked over ___.,,yes,
+C05,Котката спи ___.,Котката спи ___.,The cat is sleeping ___.,,yes,
+C08,"Котката се прави, че е гладна.","Котката се прави, че е гладна.",The cat is pretending to be hungry.,,no,
+C16,"Котката казва, че не е била тя.","Котката казва, че не е била тя.",The cat says it wasn't him.,"тя (she) because the word котка is feminine, even for a male cat",yes,
 T01,Можеш ли да вземеш ___?,Можеш ли да вземеш ___?,Can you pick up ___?,,yes,food
 T02,Свърши ни ___.,Свърши ни ___.,We're out of ___.,,yes,food
 T03,Трябва ли ни нещо от магазина?,Трябва ли ни нещо от магазина?,Do we need anything from the store?,,yes,food
