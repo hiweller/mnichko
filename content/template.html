@@ -293,7 +293,8 @@ function grade(id,res,retry,type){
   const due=now>=s.d,gap=s.h.length?now-s.l:0;
   if(res==='wrong'){s.b=s.b>=3?2:0;s.d=now+INT[s.b];s.g=0;s.r=0;s.t=[];s.w=0;if(!P.carry.includes(id))P.carry.push(id)}
   else{
-    P.carry=P.carry.filter(x=>x!==id);
+    // A card missed in this round stays on the list until she fixes it at the end, even if it went right later in the round
+    if(retry||S.view!=='session'||!S.missed.includes(id))P.carry=P.carry.filter(x=>x!==id);
     if(res==='right'){
       if(!retry){s.r++;s.w=Math.max(s.w,gap);if(type&&!s.t.includes(type))s.t.push(type);if(proven(id,s))s.g=Math.max(s.g,s.w)}
       // Practising again before a card is due is fine, but only a correct answer after the wait moves it on
@@ -400,7 +401,7 @@ const ready=r=>needs(r).every(started);
 // Words only, sentences only, or both. A section's words are its own word cards plus the words its sentences are built from.
 let scope='all';
 try{const v=localStorage.getItem('mnichko-scope');if(v==='words'||v==='sentences')scope=v}catch(e){}
-// Pronouns and verbs are a course: one full set at a time, and the next set once every card of this one was right twice (a blank to fill: once)
+// Pronouns and verbs are a course of separate lessons. She picks the lesson, and can repeat any of them as often as she likes.
 const COURSE='pronouns';
 const SETS=[['P01','P08','Pronouns','Местоимения'],['P09','P15','I am, you are…','Аз съм, ти си…'],['P16','P23','I will free other people','Аз ще освобождавам други народи'],['P24','P31','I stole your keys','Аз откраднах ключовете ти'],['P32','P40','Why am I sticky?','Защо съм лепкав?']];
 function sets(){
@@ -410,19 +411,16 @@ function sets(){
   return out.filter(x=>x.l.length).map(x=>({...x,done:x.l.every(r=>goodAt(r.id))}));
 }
 const goodAt=id=>(P.items[id]?.h||[]).filter(x=>x).length>(BY[id].type==='template'?0:1)&&!P.carry.includes(id);
-const nextSet=()=>sets().findIndex(x=>!x.done);
 // One lesson: see the whole set, go through it in order, then again mixed up and asked in other ways
 function buildSet(i){
-  const all=sets(),x=all[i],now=Date.now();if(!x)return[];
-  const ok=x.l.filter(r=>allowed(r).length),plainOnes=ok.filter(r=>r.type!=='template'),pick=(r,l)=>{const a=allowed(r).filter(k=>l(k));return a.length?a[rand(a.length)]:kind(r,true)};
+  const x=sets()[i];if(!x)return[];
+  const see={id:x.l[0].id,k:'set',set:i};
+  if(chosen().length&&!single().length)return[see,...boards(shuffle(x.l.filter(pairable)),3)];
+  const ok=x.l.filter(r=>allowed(r).length),plainOnes=ok.filter(r=>r.type!=='template'),pick=(r,l)=>{const a=allowed(r).filter(l);return a.length?a[rand(a.length)]:kind(r,true)};
   const again=shuffle(plainOnes).map(r=>({id:r.id,k:pick(r,k=>!['read','sound',...TYPED].includes(k))}));
   if(!single().length)addTyping(again);
-  const q=[...plainOnes.filter(r=>!goodAt(r.id)).map(r=>({id:r.id,k:pick(r,k=>k==='read')})),...again,...ok.filter(r=>r.type==='template').map(r=>({id:r.id,k:kind(r,true)}))];
-  const miss=carried().filter(id=>BY[id].topic===COURSE&&!x.l.includes(BY[id])&&allowed(BY[id]).length).slice(0,4);
-  q.unshift(...miss.map(id=>({id,k:kind(BY[id]),back:true})));
-  const old=all.slice(0,i).flatMap(y=>y.l).filter(r=>started(r.id)&&!miss.includes(r.id)&&P.items[r.id].d<=now&&allowed(r).length);
-  q.push(...urgent(old).slice(0,3).map(r=>({id:r.id,k:kind(r)})));
-  return q.length?[{id:x.l[0].id,k:'set',set:i},...q]:[];
+  const q=[...plainOnes.map(r=>({id:r.id,k:pick(r,k=>k==='read')})),...again,...ok.filter(r=>r.type==='template').map(r=>({id:r.id,k:kind(r,true)}))];
+  return q.length?[see,...q]:[];
 }
 // Taught in the order of the sheet
 const DRILL=['alphabet','soundalikes','words','pronouns','app'];
@@ -433,6 +431,7 @@ function pool(topic){
   return scope==='words'?w:scope==='sentences'?f:topic?[...w,...f]:ITEMS;
 }
 function newCards(topic,n){
+  if(topic===COURSE)return[];
   let un=pool(topic).filter(r=>!started(r.id)&&allowed(r).length);
   if(!topic)un=un.filter(r=>r.topic!==COURSE);
   // In a mixed round, new cards come from the basics until none are left, then from one monthly section at a time, oldest first
@@ -696,7 +695,7 @@ function homeHTML(){
   <section id="prac">${pracHTML()}</section>
   <button class="ghost wide" data-act="find">${X('Look up a word','Потърси дума')}</button>
   <h2>${X('Or pick a topic','Или избери тема')}</h2>
-  <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="start" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${mastered(t.k)?`<small>${X('Mastered','Усвоена')}</small>`:t.k===COURSE&&nextSet()>=0?`<small>${X('Next','Следва')}: ${esc(X(sets()[nextSet()].n,sets()[nextSet()].bg))}</small>`:t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
+  <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="${t.k===COURSE?'topic':'start'}" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${mastered(t.k)?`<small>${X('Mastered','Усвоена')}</small>`:t.k===COURSE?`<small>${X('Pick a lesson','Избери урок')}</small>`:t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
   ${OFF.length?`<h3>${X('Topics you put away','Прибрани теми')}</h3><div class="row">${OFF.map(k=>`<button class="ghost" data-act="back" data-t="${esc(k)}">${X('Bring back','Върни')}: ${esc(X(nameOf(k).n,nameOf(k).bg||nameOf(k).n))}</button>`).join('')}</div>`:''}
   <p class="note">${X('“Remembered” means three right answers in a row, or one of each kind of question, with at least a day’s wait. The levels are 1 day, 3 days, 1 week and 1 month.','„Запомнени“ значи три верни отговора подред или по един от всеки вид въпрос, след поне ден почивка. Нивата са 1 ден, 3 дни, 1 седмица и 1 месец.')}</p>
   <section id="settings">${settingsHTML()}</section>
@@ -704,11 +703,14 @@ function homeHTML(){
 }
 const dots=id=>{const h=P.items[id]?.h||[];return h.length?`<span class="dots" role="img" aria-label="${h.filter(x=>x).length} of the last ${h.length} right">${h.map(x=>x?'<i class="y">✓</i>':'<i class="n">✕</i>').join('')}</span>`:''};
 const itemRow=r=>`<li><div><b>${r.type==='letter'?esc(r.bulgarian):tap(r.bulgarian)}</b>${r.type==='letter'?'':` ${tr(r.bulgarian)}`}<small>${esc(r.english)}</small></div>${dots(r.id)}</li>`;
+function lessonsHTML(){
+  const L=sets(),begun=L.filter(x=>x.l.some(r=>started(r.id))).length;
+  return `<h3>${X('Pick a lesson','Избери урок')}</h3><p class="small">${X('Repeat any of them as often as you like. A tick means you got every card right at least twice.','Повтаряй ги колкото искаш. Отметката значи, че всяка карта е била вярна поне два пъти.')}</p>${L.map((x,i)=>{const bad=x.l.filter(r=>P.carry.includes(r.id)).length;return `<button class="ghost wide" data-act="start" data-t="${COURSE}" data-set="${i}">${i+1}. ${esc(X(x.n,x.bg))}${x.done?' ✓':bad?` · ${X(bad+' to fix',bad+' за поправка')}`:''}</button>`}).join('')}${begun>1?`<button class="ghost wide" data-act="start" data-t="${COURSE}">${X('Mix the lessons I’ve started','Смеси започнатите уроци')}</button>`:''}`;
+}
 function topicHTML(){
   const t=topicList().find(x=>x.k===S.topic),all=ITEMS.filter(r=>r.topic===S.topic);
   return `<div class="top"><button class="quit" data-act="home" aria-label="Back">←</button><h2>${esc(t&&X(t.n,t.bg||t.n))}</h2></div><p class="stats">${summary(all)}</p>${meter(all)}
-  <button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Practise this topic','Упражни тази тема')}</button>
-  ${S.topic===COURSE?`<h3>${X('One set at a time','Стъпка по стъпка')}</h3>${sets().map((x,i)=>`<button class="ghost wide" data-act="start" data-t="${COURSE}" data-set="${i}">${i+1}. ${esc(X(x.n,x.bg))}${x.done?' ✓':i===nextSet()?` · ${X('next','следва')}`:''}</button>`).join('')}`:''}
+  ${S.topic===COURSE?lessonsHTML():`<button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Practise this topic','Упражни тази тема')}</button>`}
   ${LEVELS.map(L=>{const l=all.filter(r=>level(r.id)===L.k);return l.length?`<h3><i class="key ${L.k}"></i>${X(...L.n)} (${l.length})</h3>${L.d?`<p class="small">${X(...L.d)}</p>`:''}<ul class="list">${l.map(itemRow).join('')}</ul>`:''}).join('')}
   <p class="note">${X('The marks show your latest answers, newest on the right.','Знаците показват последните ти отговори, най-новият е вдясно.')}</p>
   <button class="ghost wide" data-act="away" data-t="${esc(S.topic)}">${X('Put this topic away','Прибери тази тема')}</button><p class="small">${X('Its cards stop coming up. Your progress is kept, and you can bring it back from the home page.','Картите ѝ няма да се появяват. Напредъкът се пази и можеш да я върнеш от началната страница.')}</p>`;
@@ -719,7 +721,7 @@ const findHTML=()=>`<div class="top"><button class="quit" data-act="home" aria-l
 function doneHTML(){
   const left=S.missed.filter(id=>P.carry.includes(id)),n=left.length,tot=S.right+S.almost+S.wrong;
   if(n)return `<div class="done"><h2>${X('Almost done','Почти готово')}</h2><p class="big2">${tot-S.wrong} ${X('of','от')} ${tot}</p><p>${X(n===1?'One card to come back to:':n+' cards to come back to:',n===1?'Една карта за поправка:':n+' карти за поправка:')}</p><ul class="list">${left.map(id=>`<li><div><b>${esc(BY[id].bulgarian)}</b></div></li>`).join('')}</ul><button class="primary" data-act="again">${X(n===1?'Try it again now':'Try them again now','Опитай пак сега')}</button><button class="ghost" data-act="table">${X(n===1?'Save it for next round':'Save them for next round','Запази за следващия рунд')}</button></div>`;
-  return `<div class="done"><h2>Готово!</h2>${S.retry?`<p>${X('You fixed every card you missed.','Поправи всички грешки.')}</p>`:`<p class="big2">${S.right+S.almost} ${X('of','от')} ${tot}</p><p>${X('That’s it for this round.','Това беше за този рунд.')}</p>`}${S.topic===COURSE&&nextSet()>=0?`<p>${X('Next','Следва')}: ${esc(X(sets()[nextSet()].n,sets()[nextSet()].bg))}</p>`:''}<button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Another round','Още един рунд')}</button><button class="ghost" data-act="home">${X('Home','Начало')}</button></div>`;
+  return `<div class="done"><h2>Готово!</h2>${S.retry?`<p>${X('You fixed every card you missed.','Поправи всички грешки.')}</p>`:`<p class="big2">${S.right+S.almost} ${X('of','от')} ${tot}</p><p>${X('That’s it for this round.','Това беше за този рунд.')}</p>`}${S.topic===COURSE?`<button class="primary" data-act="start" data-t="${COURSE}"${S.set==null?'':` data-set="${S.set}"`}>${S.set==null?X('Another round','Още един рунд'):X('Same lesson again','Пак същия урок')}</button><button class="ghost" data-act="topic" data-t="${COURSE}">${X('Pick another lesson','Избери друг урок')}</button>`:`<button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Another round','Още един рунд')}</button>`}<button class="ghost" data-act="home">${X('Home','Начало')}</button></div>`;
 }
 const closePop=()=>{$('#pop').hidden=true};
 function render(){
@@ -736,10 +738,9 @@ function render(){
 }
 function go(view,o={}){S={...S,view,fb:null,msg:'',...o};window.scrollTo(0,0);render()}
 function startSession(topic,set){
-  let q;
-  if(topic===COURSE&&(!chosen().length||single().length)){const i=set==null?nextSet():+set;q=i<0?build(topic):buildSet(i)}else q=build(topic);
+  const q=set==null?build(topic):buildSet(+set);
   if(!q.length){go('home',{msg:chosen().length||scope!=='all'?X('That topic has no cards for the kind of practice you picked. Choose another kind, or Everything.','В тази тема няма карти за избраното упражнение. Избери друго или „Всичко“.'):X('Nothing to practise in that topic yet.','В тази тема още няма какво да се упражнява.')});return}
-  go('session',{topic,q,pos:0,right:0,almost:0,wrong:0,missed:[],retry:false});autoSay();
+  go('session',{topic,set,q,pos:0,right:0,almost:0,wrong:0,missed:[],retry:false});autoSay();
 }
 function retryMissed(){
   const q=shuffle(S.missed.filter(id=>P.carry.includes(id))).map(id=>({id,k:S.kinds?.[id]||kind(BY[id])}));

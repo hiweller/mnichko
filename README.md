@@ -32,7 +32,7 @@ Add them to the same sheet, with only the Bulgarian and English filled in. For a
 
 A card is remembered after 1 day, 3 days, 1 week and 1 month. Each level needs that long a wait, plus three right answers in a row or one right answer of each kind of question. A miss starts the count again.
 
-"Pronouns & verbs" is a course: rows P01 to P40 come one set at a time, and other rows with the topic `pronouns` follow in sets of eight.
+"Pronouns & verbs" is a course: rows P01 to P40 are five lessons that can be picked and repeated in any order, and other rows with the topic `pronouns` follow as lessons of eight.
 
 ## Order of topics
 
