@@ -28,6 +28,12 @@ Leave `id` and `type` empty in new rows. If you change the wording of a row that
 
 Add them to the same sheet, with only the Bulgarian and English filled in. For a sentence with a blank, someone fills in `slot_options` later, with each noun in the form the sentence needs: `ключовете ми=my keys`.
 
+## Levels
+
+A card is remembered after 1 day, 3 days, 1 week and 1 month. Each level needs that long a wait, plus three right answers in a row or one right answer of each kind of question. A miss starts the count again.
+
+"Pronouns & verbs" is a course: rows P01 to P40 come one set at a time, and other rows with the topic `pronouns` follow in sets of eight.
+
 ## Order of topics
 
 New cards come from the basics first, then from the monthly sections, oldest first. A topic moves to the bottom once 90% of its cards are remembered after a week. Any topic can be put away from its own page.

@@ -113,7 +113,7 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;padding:10px;border:1.5
 .opt small{display:block;font-size:15px}
 .again{margin:-8px 0 8px;color:var(--mid);font-weight:700}
 .meter{display:flex;gap:2px;width:100%;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}.meter i{display:block;height:100%}
-.month{background:light-dark(#0b4f2c,#7fe3ab)}.week{background:light-dark(#2f8f5b,#43b077)}.day{background:light-dark(#8ccaa5,#246b45)}.learning{background:light-dark(#a9b6c8,#66748a)}.tricky{background:light-dark(#d97a00,#f2a33c)}.none{background:var(--line)}
+.month{background:light-dark(#0b4f2c,#7fe3ab)}.week{background:light-dark(#2f8f5b,#43b077)}.day{background:light-dark(#8ccaa5,#246b45)}.three{background:light-dark(#5bae80,#35895a)}.learning{background:light-dark(#a9b6c8,#66748a)}.tricky{background:light-dark(#d97a00,#f2a33c)}.none{background:var(--line)}
 .topic{padding:0;gap:0;overflow:hidden}.topic button{display:block;width:100%;border:0;background:none;text-align:left;padding:14px}.topic .go{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}.topic .see{padding-top:0;min-height:44px}.topic u{font-size:14px;color:var(--acc);display:block;margin-top:2px}
 .topic small{font-size:14px;line-height:1.35;display:block}
 .wide{width:100%;margin-top:18px;min-height:52px}
@@ -266,11 +266,13 @@ function misreads(w,n){
 // ---------- progress ----------
 const MIN=6e4,DAY=864e5,INT=[0,20*MIN,DAY,3*DAY,7*DAY,16*DAY,35*DAY];
 const KEY='mnichko-progress-v1';
-const fresh=()=>({v:2,items:{},carry:[]});
+const fresh=()=>({v:3,items:{},carry:[]});
 // Round 1 progress had no dates, and same-day repeats could push cards weeks out: bring those back to a day.
 function upgrade(p){
   if(!p||typeof p.items!=='object'||!p.items)return fresh();
-  if(p.v!==2){const now=Date.now();for(const s of Object.values(p.items)){s.l=Math.min(now,s.d-INT[s.b]||now);s.b=Math.min(2,s.b);s.d=Math.min(s.d,now+DAY);s.g=0;s.h=[]}p.v=2}
+  if(!(p.v>=2)){const now=Date.now();for(const s of Object.values(p.items)){s.l=Math.min(now,s.d-INT[s.b]||now);s.b=Math.min(2,s.b);s.d=Math.min(s.d,now+DAY);s.g=0;s.h=[]}p.v=2}
+  // Since v3 a level has to be proven (see grade): count the latest unbroken run of right answers towards it
+  if(p.v<3){for(const s of Object.values(p.items)){s.h=s.h||[];s.r=s.h.length-1-s.h.lastIndexOf(0);s.t=[];s.w=s.g||0;if(s.r<3)s.g=0}p.v=3}
   p.carry=Array.isArray(p.carry)?p.carry:[];return p;
 }
 let P=fresh();
@@ -279,14 +281,21 @@ const useOff=()=>{OFF=Array.isArray(P.off)?P.off:[];sift()};useOff();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const box=id=>P.items[id]?.b||0;
 const carried=()=>P.carry.filter(id=>BY[id]);
-function grade(id,res,retry){
-  const now=Date.now(),s=P.items[id]||{b:0,d:now,l:now,g:0,h:[]};
+// A level counts once she has three right answers since the last miss, or one right answer of every kind of question for that card.
+// s.r = right answers since the last miss, s.t = kinds of question among them, s.w = longest wait among them, s.g = longest proven wait
+function proven(id,s){
+  if(s.r>=3)return true;
+  const all=uniq(possible(BY[id]).map(k=>groupOf(k,BY[id])));return all.length>1&&all.every(g=>s.t.includes(g));
+}
+const blankCard=()=>{const n=Date.now();return{b:0,d:n,l:n,g:0,h:[],r:0,t:[],w:0}};
+function grade(id,res,retry,type){
+  const now=Date.now(),s=P.items[id]||blankCard();
   const due=now>=s.d,gap=s.h.length?now-s.l:0;
-  if(res==='wrong'){s.b=s.b>=3?2:0;s.d=now+INT[s.b];s.g=s.g>=6*DAY?DAY:0;if(!P.carry.includes(id))P.carry.push(id)}
+  if(res==='wrong'){s.b=s.b>=3?2:0;s.d=now+INT[s.b];s.g=0;s.r=0;s.t=[];s.w=0;if(!P.carry.includes(id))P.carry.push(id)}
   else{
     P.carry=P.carry.filter(x=>x!==id);
     if(res==='right'){
-      if(!retry)s.g=Math.max(s.g,gap);
+      if(!retry){s.r++;s.w=Math.max(s.w,gap);if(type&&!s.t.includes(type))s.t.push(type);if(proven(id,s))s.g=Math.max(s.g,s.w)}
       // Practising again before a card is due is fine, but only a correct answer after the wait moves it on
       if(due||s.b===0){s.b=Math.min(6,s.b+1);s.d=now+INT[s.b]}
     }else if(due){s.b=Math.max(1,s.b);s.d=now+INT[s.b]*.6}
@@ -297,15 +306,16 @@ function grade(id,res,retry){
 const misses=id=>(P.items[id]?.h||[]).slice(-6).filter(x=>!x).length;
 const LEVELS=[
   {k:'tricky',n:['Tricky for you','Трудни за теб'],d:['Missed at least twice lately, or waiting to be fixed. These come up more often.','Сгрешени поне два пъти напоследък или чакащи поправка. Появяват се по-често.']},
-  {k:'learning',n:['Just learning','Още ги учиш'],d:['Not yet remembered after a day away.','Още не са запомнени след един ден.']},
+  {k:'learning',n:['Just learning','Още ги учиш'],d:['To move up, a card needs three right answers in a row, or one right answer of each kind of question, and at least a day’s wait.','За следващото ниво: три верни отговора подред или по един от всеки вид въпрос, и поне ден почивка.']},
   {k:'day',n:['Remembered after a day','Запомнени след ден']},
+  {k:'three',n:['Remembered after 3 days','Запомнени след 3 дни']},
   {k:'week',n:['Remembered after a week','Запомнени след седмица']},
   {k:'month',n:['Remembered after a month','Запомнени след месец']},
   {k:'none',n:['Not started','Незапочнати']}];
 function level(id){
   const s=P.items[id];if(!s)return'none';
   if(P.carry.includes(id)||(misses(id)>1&&s.h.slice(-3).includes(0)))return'tricky';
-  return s.g>=25*DAY?'month':s.g>=6*DAY?'week':s.g>=18*36e5?'day':'learning';
+  return s.g>=25*DAY?'month':s.g>=6*DAY?'week':s.g>=2.75*DAY?'three':s.g>=18*36e5?'day':'learning';
 }
 
 // ---------- sound ----------
@@ -383,13 +393,37 @@ function settingsHTML(){
 let S={v:2,view:'home',topic:'',q:[],pos:0,right:0,almost:0,wrong:0,fb:null,msg:'',missed:[],retry:false,find:''};
 const started=id=>!!P.items[id];
 const parts=r=>uniq((r.bulgarian+' '+r.slots.map(s=>s.bg).join(' ')).toLowerCase().match(WORD)||[]);
-const needs=r=>uniq((r.auto?r.bulgarian.toLowerCase().match(WORD)||[]:parts(r)).map(w=>cardOf[GLOSS[w]?.[2]]||cardOf[w]).filter(id=>id&&id!==r.id));
+const needs=r=>uniq((r.auto?r.bulgarian.toLowerCase().match(WORD)||[]:parts(r)).map(w=>cardOf[GLOSS[w]?.[2]]||cardOf[w]).filter(id=>id&&id!==r.id&&(BY[id].topic!==COURSE||r.topic===COURSE)));
 const sentence=r=>r.type==='phrase'||r.type==='template';
 // In a mixed round, a phrase waits until its single words have been met
 const ready=r=>needs(r).every(started);
 // Words only, sentences only, or both. A section's words are its own word cards plus the words its sentences are built from.
 let scope='all';
 try{const v=localStorage.getItem('mnichko-scope');if(v==='words'||v==='sentences')scope=v}catch(e){}
+// Pronouns and verbs are a course: one full set at a time, and the next set once every card of this one was right twice (a blank to fill: once)
+const COURSE='pronouns';
+const SETS=[['P01','P08','Pronouns','Местоимения'],['P09','P15','I am, you are…','Аз съм, ти си…'],['P16','P23','I will free other people','Аз ще освобождавам други народи'],['P24','P31','I stole your keys','Аз откраднах ключовете ти'],['P32','P40','Why am I sticky?','Защо съм лепкав?']];
+function sets(){
+  const own=ITEMS.filter(r=>r.topic===COURSE),in_=(r,a,b)=>/^P\d\d$/.test(r.id)&&r.id>=a&&r.id<=b;
+  const out=SETS.map(([a,b,n,bg])=>({n,bg,l:own.filter(r=>in_(r,a,b))})),rest=own.filter(r=>!SETS.some(([a,b])=>in_(r,a,b)));
+  for(let i=0;i<rest.length;i+=8)out.push({n:`More ${i/8+1}`,bg:`Още ${i/8+1}`,l:rest.slice(i,i+8)});
+  return out.filter(x=>x.l.length).map(x=>({...x,done:x.l.every(r=>goodAt(r.id))}));
+}
+const goodAt=id=>(P.items[id]?.h||[]).filter(x=>x).length>(BY[id].type==='template'?0:1)&&!P.carry.includes(id);
+const nextSet=()=>sets().findIndex(x=>!x.done);
+// One lesson: see the whole set, go through it in order, then again mixed up and asked in other ways
+function buildSet(i){
+  const all=sets(),x=all[i],now=Date.now();if(!x)return[];
+  const ok=x.l.filter(r=>allowed(r).length),plainOnes=ok.filter(r=>r.type!=='template'),pick=(r,l)=>{const a=allowed(r).filter(k=>l(k));return a.length?a[rand(a.length)]:kind(r,true)};
+  const again=shuffle(plainOnes).map(r=>({id:r.id,k:pick(r,k=>!['read','sound',...TYPED].includes(k))}));
+  if(!single().length)addTyping(again);
+  const q=[...plainOnes.filter(r=>!goodAt(r.id)).map(r=>({id:r.id,k:pick(r,k=>k==='read')})),...again,...ok.filter(r=>r.type==='template').map(r=>({id:r.id,k:kind(r,true)}))];
+  const miss=carried().filter(id=>BY[id].topic===COURSE&&!x.l.includes(BY[id])&&allowed(BY[id]).length).slice(0,4);
+  q.unshift(...miss.map(id=>({id,k:kind(BY[id]),back:true})));
+  const old=all.slice(0,i).flatMap(y=>y.l).filter(r=>started(r.id)&&!miss.includes(r.id)&&P.items[r.id].d<=now&&allowed(r).length);
+  q.push(...urgent(old).slice(0,3).map(r=>({id:r.id,k:kind(r)})));
+  return q.length?[{id:x.l[0].id,k:'set',set:i},...q]:[];
+}
 // Taught in the order of the sheet
 const DRILL=['alphabet','soundalikes','words','pronouns','app'];
 const wordsOf=t=>{const own=ITEMS.filter(r=>r.topic===t),ids=new Set(own.filter(sentence).flatMap(needs));return ITEMS.filter(r=>r.type==='word'&&(r.topic===t||ids.has(r.id)))};
@@ -400,6 +434,7 @@ function pool(topic){
 }
 function newCards(topic,n){
   let un=pool(topic).filter(r=>!started(r.id)&&allowed(r).length);
+  if(!topic)un=un.filter(r=>r.topic!==COURSE);
   // In a mixed round, new cards come from the basics until none are left, then from one monthly section at a time, oldest first
   if(!topic){const at=r=>batch(r.topic)?.at||0,now=Math.min(...un.map(at));un=un.filter(r=>at(r)===now)}
   if(DRILL.includes(topic)||(topic&&scope!=='all'))return un.slice(0,n);
@@ -419,19 +454,20 @@ function newCards(topic,n){
 }
 // Kinds of practice she can choose between. With none chosen, a round mixes everything.
 const GROUPS=[{k:'hear',n:['Listening','Слушане'],d:['Hear it, pick the word or meaning','Чуй и избери думата или значението']},{k:'sound',n:['Sounding out','Произношение'],d:['Letters and written pronunciation','Букви и как се изговарят']},{k:'hand',n:['Handwriting','Почерк'],d:['Whole words in different hands','Цели думи с различен почерк']},{k:'mean',n:['Meaning','Значение'],d:['Match Bulgarian and English','Свържи български и английски']},{k:'make',n:['Building sentences','Изречения'],d:['Fill blanks, order words','Допълни и подреди']},{k:'type',n:['Typing','Писане'],d:['Short answers on your Bulgarian keyboard','Кратки отговори с българска клавиатура']},{k:'pair',n:['Matching','Свързване'],d:['Pair up words, meanings and sounds','Свържи думи, значения и звуци']}];
-const GROUP={listen:'hear',dictate:'hear',lhear:'hear',lsound:'sound',lpick:'sound',sound:'sound',hand:'hand',lword:'hand',read:'mean',recall:'mean',tread:'mean',slot:'make',tiles:'make',type:'type',copy:'type',gap:'type'};
+const GROUP={listen:'hear',dictate:'hear',lhear:'hear',lsound:'sound',lpick:'sound',sound:'sound',hand:'hand',lword:'hand',read:'mean',recall:'mean',tread:'mean',slot:'make',tiles:'make',type:'type',spell:'type',gap:'type'};
 let picks=[];
 try{const v=JSON.parse(localStorage.getItem('mnichko-kinds'));if(Array.isArray(v))picks=v.filter(x=>GROUPS.some(g=>g.k===x))}catch(e){}
 const chosen=()=>picks.filter(k=>k!=='hear'||canSpeak());
 // Matching works on several cards at once, so it is handled apart from the one-card kinds
 const single=()=>chosen().filter(k=>k!=='pair');
 const speakOf=r=>r.type==='letter'?lower(r):r.bulgarian;
-// Typing: copy a word you can see, fill in one word of a sentence, or type the whole thing from its meaning
-const TYPED=['copy','gap','type'];
+// Typing: spell what you hear (or read in English letters), fill in one word of a sentence, or type the whole thing from its meaning
+const TYPED=['spell','gap','type'];
 const gapWords=r=>(r.bulgarian.match(WORD)||[]).filter((w,i,a)=>w.length>2&&w.length<10&&a.length>2&&a.filter(x=>x.toLowerCase()===w.toLowerCase()).length===1);
 const typedKinds=r=>{const b=box(r.id);
-  if(r.type==='word')return[...(b<2&&!/\s/.test(r.bulgarian)&&r.bulgarian.length<=10?['copy']:[]),...(b>=1&&r.bulgarian.length<=18?['type']:[])];
-  if(r.type==='phrase')return b<1?[]:[...(gapWords(r).length?['gap']:[]),...(b>=2&&r.bulgarian.length<=18?['type']:[])];
+  const n=r.bulgarian.length;
+  if(r.type==='word')return[...(n<=12?['spell']:[]),...(b>=3&&n<=18?['type']:[])];
+  if(r.type==='phrase')return b<1?[]:[...(gapWords(r).length?['gap']:[]),...(b>=2&&n<=18?['spell']:[]),...(b>=3&&n<=18?['type']:[])];
   return[]};
 const lettersMet=w=>[...w.toLowerCase()].every(c=>{const l=LETTERS.find(x=>lower(x)===c);return!l||started(l.id)});
 // In a mixed round: at most two short typing cards, never first, and only with letters she has met
@@ -439,10 +475,8 @@ function addTyping(q){
   let n=0;
   for(const c of shuffle(q.slice(1))){
     if(n===2)return;const r=BY[c.id];if(c.k==='meet'||c.k==='match'||!lettersMet(r.bulgarian))continue;
-    const k=typedKinds(r).filter(k=>k!=='copy'&&(k==='gap'||box(r.id)>=2));if(k.length){c.k=k[0];n++}
+    const k=box(r.id)?typedKinds(r):[];if(k.length){c.k=k[rand(k.length)];n++}
   }
-  const at=q.map((c,i)=>({c,i,r:BY[c.id]})).filter(x=>x.c.k!=='meet'&&x.c.k!=='match'&&typedKinds(x.r).includes('copy')&&lettersMet(x.r.bulgarian));
-  shuffle(at).slice(0,2-n).sort((a,b)=>b.i-a.i).forEach(x=>q.splice(Math.min(q.filter(c=>c.k!=='match').length,x.i+2),0,{id:x.r.id,k:'copy'}));
 }
 function possible(r){
   const h=can(speakOf(r)),words=r.bulgarian.split(' ').length;
@@ -453,15 +487,17 @@ function possible(r){
 }
 const groupOf=(k,r)=>k==='read'&&isSame(r)?'sound':GROUP[k];
 const allowed=r=>{const c=single(),p=possible(r);return c.length?p.filter(k=>c.includes(groupOf(k,r))):p};
+// Kinds of question she hasn't answered right since the last miss come first, so that a right answer means more
+const untried=(r,k)=>{const t=P.items[r.id]?.t||[],f=k.filter(x=>!t.includes(groupOf(x,r)));return f.length?f:k};
 function kind(r,first){
-  if(single().length){let a=allowed(r);if(a.includes('type'))a=a.filter(k=>k!=='copy');if(a.length)return a[rand(a.length)]}
+  if(single().length){const a=untried(r,allowed(r));if(a.length)return a[rand(a.length)]}
   const b=first?0:box(r.id),h=can(speakOf(r));let k;
   if(r.type==='letter')k=lower(r)==='ь'?['lsound']:b<1?['lsound','lpick']:['lsound','lpick','lword','lword',...(h?['lhear']:['lword'])];
   else if(r.type==='template')k=b<2?['slot']:['slot','slot','tread'];
   else if(isSame(r))k=first?['read']:b<1?['read','sound']:['sound','hand','hand','recall',...(h?['dictate']:[])];
   else if(r.type==='word'){k=b<1?['read','sound']:['read','sound','hand','hand','recall'];if(h&&b>=1)k.push('listen','dictate')}
   else{k=['read'];if(b>=1)k.push('recall');if(h&&b>=1)k.push('listen','dictate');if(b>=2&&r.bulgarian.split(' ').length>=3)k.push('tiles','tiles')}
-  return k[rand(k.length)];
+  k=untried(r,k); return k[rand(k.length)];
 }
 const pairEn=r=>r.type==='letter'?'“'+snd(r)+'”':r.english;
 const pairable=r=>r.type==='letter'?lower(r)!=='ь':r.type!=='template'&&r.bulgarian.length<=24&&r.english.length<=40;
@@ -481,7 +517,7 @@ function boards(list,n){const out=[];let l=list;while(out.length<n){let b=board(
 function buildPairs(topic){
   const all=pool(topic).filter(pairable),on=urgent(all.filter(r=>started(r.id)));
   let news=newCards(topic,on.length>=12?2:4).filter(pairable);
-  if(on.length+news.length<4)news=uniq([...news,...all.filter(r=>!started(r.id))]).slice(0,4);
+  if(on.length+news.length<4)news=uniq([...news,...all.filter(r=>!started(r.id)&&(topic||r.topic!==COURSE))]).slice(0,4);
   const same=news.filter(r=>r.type===news[0]?.type),kin=on.filter(r=>r.type===news[0]?.type);
   return[...same.filter(r=>!isSame(r)).map(r=>({id:r.id,k:'meet'})),...boards([...same,...kin,...on.filter(r=>!kin.includes(r))],3)];
 }
@@ -515,6 +551,8 @@ function distract(r,n,field){
   const pool=ITEMS.filter(x=>x!==r&&(word?x.type==='word':x.type==='phrase')&&core(x.english)!==core(r.english)&&(!word||isSame(x)===isSame(r)));
   const w=r.bulgarian.toLowerCase(),shared=x=>uniq([...x.bulgarian.toLowerCase()]).filter(c=>w.includes(c)).length-Math.abs(x.bulgarian.length-w.length)+(x.bulgarian[0].toLowerCase()===w[0]?3:0);
   const list=word?shuffle(pool.sort((a,b)=>shared(b)-shared(a)).slice(0,8)):[...shuffle(pool.filter(x=>x.topic===r.topic)),...shuffle(pool.filter(x=>x.topic!==r.topic))];
+  // In the course, the other persons of the same set are the wrong answers
+  if(r.topic===COURSE){const x=sets().find(x=>x.l.includes(r));list.unshift(...shuffle(x.l.filter(y=>y!==r&&y.type===r.type&&y.english!==r.english)))}
   const used=new Set([r[field]]),out=[];
   for(const x of list){if(out.length===n)break;if(!used.has(x[field])){used.add(x[field]);out.push(x)}}
   return out;
@@ -532,6 +570,7 @@ function prep(c){
   const r=BY[c.id],b=box(c.id);
   if(!can(speakOf(r)))c.k={listen:'read',dictate:'read',lhear:'lsound'}[c.k]||c.k;
   c.font=b>=2?rand(FONTS.length):0;
+  if(c.k==='spell')c.by=can(r.bulgarian)&&Math.random()<.65?'ear':'eye';
   if(c.k==='gap'){const g=gapWords(r);c.w=g[rand(g.length)];c.gap=r.bulgarian.replace(c.w,'___')}
   if(r.type==='letter'){
     const ex=example(lower(r));c.ex=ex?ex.bulgarian:'';
@@ -593,6 +632,7 @@ const HINT=()=>`<p class="small">${X('Tap a word to look it up.','Докосни
 function cardHTML(c){
   const r=BY[c.id],sp=sayBtn(),got='<button class="primary" data-act="next">Разбрах</button>';
   switch(c.k){
+  case 'set':{const x=sets()[c.set];return `<p class="lab">${esc(X(x.n,x.bg))}</p><ul class="list">${x.l.filter(y=>y.type!=='template').map(y=>`<li><div><b>${tap(y.bulgarian)}</b> ${tr(y.bulgarian)}<small>${esc(y.english)}</small></div>${can(y.bulgarian)?`<button class="say" data-act="sayw" data-w="${esc(y.bulgarian)}" aria-label="${X('Play audio','Чуй')}">${ICON}</button>`:''}</li>`).join('')}</ul>${got}`}
   case 'meet':
     if(r.type==='letter')return `<p class="lab">${X('New letter','Нова буква')}</p><div class="meet"><div class="letter">${esc(r.bulgarian)}</div>${sp}</div><p class="en">${esc(r.english)}</p>${c.ex?`<p class="lab">${X('In a word','В дума')}: ${tr(c.ex)}</p>${hands(c.ex,lower(r))}`:''}${tip(r)}${got}`;
     if(r.type==='template')return `<p class="lab">${X('New sentence pattern','Нов модел изречение')}</p><div class="meet"><div class="big">${blank(r.bulgarian)}</div>${sp}</div><p class="pron">${tr(r.bulgarian)}</p><p class="en">${esc(r.english)}</p><ul class="slots">${r.slots.slice(0,8).map(s=>`<li><b>${tap(s.bg)}</b> ${tr(s.bg)}: ${esc(s.en)}</li>`).join('')}</ul>${HINT()}${tip(r)}${got}`;
@@ -619,25 +659,26 @@ function cardHTML(c){
   case 'slot':{const s=r.slots[c.s];return `<p class="lab">${X('Fill the blank','Допълни')}</p><p class="enbig">${esc(r.english).replace('___',`<b class="hl">${esc(s.en)}</b>`)}</p><div class="big">${blank(r.bulgarian)}</div>${S.fb?'':`<p class="small">${canSpeak()?X('Tap a choice to hear it.','Докосни отговор, за да го чуеш.'):X('Tap a choice to see how it sounds.','Докосни отговор, за да видиш как звучи.')}</p>`}${opts(c)}`}
   case 'tiles':return `<p class="lab">${X('Put the words in order','Подреди думите')}</p><p class="enbig">${esc(r.english)}</p><div class="built" aria-label="Your sentence">${c.placed.map((ti,k)=>`<button class="tile" data-act="untile" data-i="${k}" ${S.fb?'disabled':''}>${esc(c.tiles[ti])}</button>`).join('')}</div><div class="pool">${c.tiles.map((w,i)=>c.placed.includes(i)?'':`<button class="tile" data-act="tile" data-i="${i}">${esc(w)}</button>`).join('')}</div>${S.fb?'':`<button class="primary" data-act="check" ${c.placed.length<c.tiles.length?'disabled':''}>Провери</button>`}`;
   case 'type':return `<p class="lab">${X('Type it in Bulgarian','Напиши го на български')}</p><p class="enbig">${esc(r.english)}</p>${typeBox(c)}`;
-  case 'gap':return `<p class="lab">${X('Type the missing word','Напиши липсващата дума')}</p><p class="enbig">${esc(r.english)}</p><div class="big">${blank(c.gap)}</div>${typeBox(c)}`;
-  case 'copy':return `<p class="lab">${X('Type this word','Напиши тази дума')}</p><div class="meet"><div class="big">${esc(r.bulgarian)}</div>${sp}</div><p class="en">${esc(r.english)}</p>${typeBox(c)}`;
+  case 'gap':return `<p class="lab">${X('Type the missing word','Напиши липсващата дума')}</p><p class="enbig">${esc(r.english)}</p><div class="big">${blank(c.gap)}</div>${S.fb?'':sp}${typeBox(c)}`;
+  case 'spell':return c.by==='ear'?`<p class="lab">${X('Listen. Type what you hear.','Слушай. Напиши тази дума.')}</p><button class="say huge" data-act="say" aria-label="Play again">${ICON}</button>${typeBox(c)}${S.fb?'':`<button class="ghost" style="width:100%;margin-top:10px" data-act="eye">${X('Show it in English letters','Покажи с латински букви')}</button>`}`
+    :`<p class="lab">${X('Type this in Bulgarian letters','Напиши тази дума с български букви')}</p><div class="big">${tr(r.bulgarian)}</div><p class="small">${X('Bold shows where the stress goes.','Удебелената гласна носи ударението.')}</p>${typeBox(c)}`;
   }
   return '';
 }
 function sheetHTML(){
   const f=S.fb,c=S.q[S.pos],a=ans(c),letter=BY[c.id].type==='letter';
   const title=f.peek&&f.res!=='wrong'?X('Correct, with a look-up','Вярно, с подсказка'):{right:X('Correct!','Вярно!'),almost:X('Almost! Counts as correct','Почти! Брои се за вярно'),wrong:X('Not quite','Не съвсем')}[f.res];
-  const note=f.res==='wrong'&&c.k!=='copy'?`<p class="ansen">${S.retry?X('It will come up again in a moment.','Ще се появи пак след малко.'):X('You’ll come back to this one at the end.','Ще се върнеш към нея накрая.')}</p>`:'';
+  const note=f.res==='wrong'?`<p class="ansen">${S.retry?X('It will come up again in a moment.','Ще се появи пак след малко.'):X('You’ll come back to this one at the end.','Ще се върнеш към нея накрая.')}</p>`:'';
   return `<div class="sheet ${f.res}" role="status"><div class="wrap"><p class="res">${title}</p>${note}${f.diff?`<p class="diff">${f.diff}</p>`:''}<div class="ansline"><div><p class="ansbg">${letter?esc(a.bg):tap(a.bg)}</p>${letter?'':`<p class="pron">${tr(a.bg)}</p>`}<p class="ansen">${esc(a.en)}</p></div>${sayBtn()}</div><button class="primary" data-act="next">Продължи</button></div></div>`;
 }
 
 // ---------- screens ----------
 function meter(list){
   const n={};list.forEach(r=>{const l=level(r.id);n[l]=(n[l]||0)+1});
-  return `<span class="meter" aria-hidden="true">${['month','week','day','learning','tricky'].filter(k=>n[k]).map(k=>`<i class="${k}" style="width:${n[k]/list.length*100}%"></i>`).join('')}</span>`;
+  return `<span class="meter" aria-hidden="true">${['month','week','three','day','learning','tricky'].filter(k=>n[k]).map(k=>`<i class="${k}" style="width:${n[k]/list.length*100}%"></i>`).join('')}</span>`;
 }
 function summary(list){
-  const c=k=>list.filter(r=>k.includes(level(r.id))).length,kept=c(['day','week','month']),bad=c(['tricky']),on=list.filter(r=>started(r.id)).length;
+  const c=k=>list.filter(r=>k.includes(level(r.id))).length,kept=c(['day','three','week','month']),bad=c(['tricky']),on=list.filter(r=>started(r.id)).length;
   return on?X(`${kept} of ${list.length} remembered${bad?` · ${bad} tricky`:''}`,`${kept} от ${list.length} запомнени${bad?` · ${bad} трудни`:''}`):X(`${list.length} to learn`,`${list.length} за учене`);
 }
 function backupHTML(){
@@ -655,9 +696,9 @@ function homeHTML(){
   <section id="prac">${pracHTML()}</section>
   <button class="ghost wide" data-act="find">${X('Look up a word','Потърси дума')}</button>
   <h2>${X('Or pick a topic','Или избери тема')}</h2>
-  <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="start" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${mastered(t.k)?`<small>${X('Mastered','Усвоена')}</small>`:t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
+  <div class="topics">${topicList().map(t=>{const all=ITEMS.filter(r=>r.topic===t.k);return `<div class="topic"><button class="go" data-act="start" data-t="${esc(t.k)}">${lang==='bg'&&t.bg?`<b>${esc(t.bg)}</b>`:`<span class="tbg">${esc(t.bg)}</span><b>${esc(t.n)}</b>`}${mastered(t.k)?`<small>${X('Mastered','Усвоена')}</small>`:t.k===COURSE&&nextSet()>=0?`<small>${X('Next','Следва')}: ${esc(X(sets()[nextSet()].n,sets()[nextSet()].bg))}</small>`:t.d?`<small>${esc(X(...t.d))}</small>`:''}</button><button class="see" data-act="topic" data-t="${esc(t.k)}" aria-label="Progress in ${esc(t.n)}">${meter(all)}<small>${summary(all)}</small><u>${X('See progress','Виж напредъка')}</u></button></div>`}).join('')}</div>
   ${OFF.length?`<h3>${X('Topics you put away','Прибрани теми')}</h3><div class="row">${OFF.map(k=>`<button class="ghost" data-act="back" data-t="${esc(k)}">${X('Bring back','Върни')}: ${esc(X(nameOf(k).n,nameOf(k).bg||nameOf(k).n))}</button>`).join('')}</div>`:''}
-  <p class="note">${X('“Remembered” means you got it right after at least a day away. Repeating a card on the same day doesn’t count.','„Запомнени“ са картите, които знаеш поне ден по-късно. Повторенията в същия ден не се броят.')}</p>
+  <p class="note">${X('“Remembered” means three right answers in a row, or one of each kind of question, with at least a day’s wait. The levels are 1 day, 3 days, 1 week and 1 month.','„Запомнени“ значи три верни отговора подред или по един от всеки вид въпрос, след поне ден почивка. Нивата са 1 ден, 3 дни, 1 седмица и 1 месец.')}</p>
   <section id="settings">${settingsHTML()}</section>
   <p class="note">${X('Progress is saved in this browser only.','Напредъкът се пази само в този браузър.')}</p>`;
 }
@@ -667,6 +708,7 @@ function topicHTML(){
   const t=topicList().find(x=>x.k===S.topic),all=ITEMS.filter(r=>r.topic===S.topic);
   return `<div class="top"><button class="quit" data-act="home" aria-label="Back">←</button><h2>${esc(t&&X(t.n,t.bg||t.n))}</h2></div><p class="stats">${summary(all)}</p>${meter(all)}
   <button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Practise this topic','Упражни тази тема')}</button>
+  ${S.topic===COURSE?`<h3>${X('One set at a time','Стъпка по стъпка')}</h3>${sets().map((x,i)=>`<button class="ghost wide" data-act="start" data-t="${COURSE}" data-set="${i}">${i+1}. ${esc(X(x.n,x.bg))}${x.done?' ✓':i===nextSet()?` · ${X('next','следва')}`:''}</button>`).join('')}`:''}
   ${LEVELS.map(L=>{const l=all.filter(r=>level(r.id)===L.k);return l.length?`<h3><i class="key ${L.k}"></i>${X(...L.n)} (${l.length})</h3>${L.d?`<p class="small">${X(...L.d)}</p>`:''}<ul class="list">${l.map(itemRow).join('')}</ul>`:''}).join('')}
   <p class="note">${X('The marks show your latest answers, newest on the right.','Знаците показват последните ти отговори, най-новият е вдясно.')}</p>
   <button class="ghost wide" data-act="away" data-t="${esc(S.topic)}">${X('Put this topic away','Прибери тази тема')}</button><p class="small">${X('Its cards stop coming up. Your progress is kept, and you can bring it back from the home page.','Картите ѝ няма да се появяват. Напредъкът се пази и можеш да я върнеш от началната страница.')}</p>`;
@@ -677,7 +719,7 @@ const findHTML=()=>`<div class="top"><button class="quit" data-act="home" aria-l
 function doneHTML(){
   const left=S.missed.filter(id=>P.carry.includes(id)),n=left.length,tot=S.right+S.almost+S.wrong;
   if(n)return `<div class="done"><h2>${X('Almost done','Почти готово')}</h2><p class="big2">${tot-S.wrong} ${X('of','от')} ${tot}</p><p>${X(n===1?'One card to come back to:':n+' cards to come back to:',n===1?'Една карта за поправка:':n+' карти за поправка:')}</p><ul class="list">${left.map(id=>`<li><div><b>${esc(BY[id].bulgarian)}</b></div></li>`).join('')}</ul><button class="primary" data-act="again">${X(n===1?'Try it again now':'Try them again now','Опитай пак сега')}</button><button class="ghost" data-act="table">${X(n===1?'Save it for next round':'Save them for next round','Запази за следващия рунд')}</button></div>`;
-  return `<div class="done"><h2>Готово!</h2>${S.retry?`<p>${X('You fixed every card you missed.','Поправи всички грешки.')}</p>`:`<p class="big2">${S.right+S.almost} ${X('of','от')} ${tot}</p><p>${X('That’s it for this round.','Това беше за този рунд.')}</p>`}<button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Another round','Още един рунд')}</button><button class="ghost" data-act="home">${X('Home','Начало')}</button></div>`;
+  return `<div class="done"><h2>Готово!</h2>${S.retry?`<p>${X('You fixed every card you missed.','Поправи всички грешки.')}</p>`:`<p class="big2">${S.right+S.almost} ${X('of','от')} ${tot}</p><p>${X('That’s it for this round.','Това беше за този рунд.')}</p>`}${S.topic===COURSE&&nextSet()>=0?`<p>${X('Next','Следва')}: ${esc(X(sets()[nextSet()].n,sets()[nextSet()].bg))}</p>`:''}<button class="primary" data-act="start" data-t="${esc(S.topic)}">${X('Another round','Още един рунд')}</button><button class="ghost" data-act="home">${X('Home','Начало')}</button></div>`;
 }
 const closePop=()=>{$('#pop').hidden=true};
 function render(){
@@ -688,13 +730,14 @@ function render(){
   const app=$('#app');
   if(S.view==='session'){
     const c=prep(S.q[S.pos]);
-    app.innerHTML=`<div class="top"><button class="quit" data-act="quit" aria-label="Stop session">✕</button><span class="bar"><i style="width:${Math.round(S.pos/S.q.length*100)}%"></i></span></div>${(c.back||S.retry)&&c.k!=='meet'?`<p class="again">${X('One you missed','Тази я сгреши')}</p>`:''}<section>${cardHTML(c)}</section>${S.fb?sheetHTML():''}`;
+    app.innerHTML=`<div class="top"><button class="quit" data-act="quit" aria-label="Stop session">✕</button><span class="bar"><i style="width:${Math.round(S.pos/S.q.length*100)}%"></i></span></div>${(c.back||S.retry)&&!['meet','set'].includes(c.k)?`<p class="again">${X('One you missed','Тази я сгреши')}</p>`:''}<section>${cardHTML(c)}</section>${S.fb?sheetHTML():''}`;
     if(TYPED.includes(c.k)&&!S.fb){const i=$('#typed');try{i&&i.focus()}catch(e){}}
   }else app.innerHTML={home:homeHTML,topic:topicHTML,find:findHTML,done:doneHTML}[S.view]();
 }
 function go(view,o={}){S={...S,view,fb:null,msg:'',...o};window.scrollTo(0,0);render()}
-function startSession(topic){
-  const q=build(topic);
+function startSession(topic,set){
+  let q;
+  if(topic===COURSE&&(!chosen().length||single().length)){const i=set==null?nextSet():+set;q=i<0?build(topic):buildSet(i)}else q=build(topic);
   if(!q.length){go('home',{msg:chosen().length||scope!=='all'?X('That topic has no cards for the kind of practice you picked. Choose another kind, or Everything.','В тази тема няма карти за избраното упражнение. Избери друго или „Всичко“.'):X('Nothing to practise in that topic yet.','В тази тема още няма какво да се упражнява.')});return}
   go('session',{topic,q,pos:0,right:0,almost:0,wrong:0,missed:[],retry:false});autoSay();
 }
@@ -702,15 +745,13 @@ function retryMissed(){
   const q=shuffle(S.missed.filter(id=>P.carry.includes(id))).map(id=>({id,k:S.kinds?.[id]||kind(BY[id])}));
   go('session',{q,pos:0,retry:true});autoSay();
 }
-function autoSay(){if(S.view!=='session')return;const c=S.q[S.pos];if(['meet','listen','dictate','lhear','lpick','copy'].includes(c.k))say(speakText(c))}
+function autoSay(){if(S.view!=='session')return;const c=S.q[S.pos];if(['meet','listen','dictate','lhear','lpick','gap'].includes(c.k)||(c.k==='spell'&&c.by==='ear'))say(speakText(c))}
 function advance(){S.pos++;S.fb=null;if(S.pos>=S.q.length)S.view='done';window.scrollTo(0,0);render();autoSay()}
 function finish(res){
   const c=S.q[S.pos],peek=!!c.peek;
   if(peek&&res==='right')res='almost';
   if(!S.retry)S[res]++;
-  // Copying a word is keyboard practice: it can start a card, but never moves it on or back
-  if(c.k==='copy'){if(!started(c.id))grade(c.id,'almost');S.fb={res,peek:false,diff:c.diff||''};render();say(speakText(c));return}
-  grade(c.id,res,S.retry);
+  grade(c.id,res,S.retry,groupOf(c.k,BY[c.id]));
   if(res==='wrong'){
     if(S.retry)S.q.push({id:c.id,k:c.k});
     else{if(!S.missed.includes(c.id))S.missed.push(c.id);S.kinds={...S.kinds,[c.id]:c.k}}
@@ -731,7 +772,7 @@ function look(b){
   const w=b.dataset.w,g=GLOSS[w.toLowerCase()],p=$('#pop'),c=S.view==='session'&&!S.fb?S.q[S.pos]:null;
   // On a single-word question the meaning is the answer, so only the sound is shown
   const hide=c&&c.k==='read'&&BY[c.id].type==='word';
-  if(c&&c.k!=='meet'&&!hide)c.peek=1;
+  if(c&&!['meet','set'].includes(c.k)&&!hide)c.peek=1;
   p.innerHTML=`<p class="pron">${tr(w)}</p><p>${hide?X('Meaning after you answer','Значението е след отговора'):esc(g?.[1]||X('No meaning yet','Още няма значение'))}</p>${can(w)?`<button class="say" data-act="sayw" data-w="${esc(w)}" aria-label="Play ${esc(w)}">${ICON}</button>`:''}`;
   p.hidden=false;
   const r=b.getBoundingClientRect(),h=p.offsetHeight,wd=p.offsetWidth;
@@ -754,7 +795,7 @@ document.addEventListener('click',e=>{
   if(act==='usepaste'){try{applySheet($('#paste').value);pasteBox=false;render()}catch(err){sheetNote=X('That didn’t look like the whole sheet. Copy it again with its first row (bulgarian, english, topic).','Това не прилича на цялата таблица. Копирай я пак заедно с първия ред (bulgarian, english, topic).');const v=$('#paste')?.value;refreshHome();if($('#paste'))$('#paste').value=v}return}
   if(act==='sound'){pickSound(b.dataset.m);return}
   if(act==='sayw'){say(b.dataset.w);return}
-  if(act==='start'){startSession(b.dataset.t||'');return}
+  if(act==='start'){startSession(b.dataset.t||'',b.dataset.set);return}
   if(act==='again'){retryMissed();return}
   if(act==='table'){go('home',{msg:X('Saved. Your next round starts with the cards you missed.','Запазено. Следващият рунд започва със сгрешените карти.')});return}
   if(act==='topic'){go('topic',{topic:b.dataset.t});return}
@@ -765,7 +806,7 @@ document.addEventListener('click',e=>{
   if(act==='restore'){try{const v=JSON.parse(($('#restore')||{}).value||'');if(!v||!v.items||typeof v.items!=='object')throw 0;P=upgrade(v);save();useOff();go('home',{msg:X('Progress restored.','Напредъкът е възстановен.')})}catch(err){bm(X('That code didn’t work. Check that you pasted all of it.','Кодът не проработи. Провери дали е целият.'))}return}
   if(act==='reset'){if(!armed){armed=true;b.textContent=X('Tap again to erase everything','Докосни пак, за да изтриеш всичко');return}armed=false;P=fresh();save();useOff();go('home',{msg:X('Progress reset.','Напредъкът е изтрит.')});return}
   if(act==='say'){if(c)say(speakText(c));return}
-  if(act==='next'){if(c.k==='meet'&&!started(c.id)){const n=Date.now();P.items[c.id]={b:0,d:n,l:n,g:0,h:[]};save()}advance();return}
+  if(act==='next'){if(c.k==='meet'&&!started(c.id)){P.items[c.id]=blankCard();save()}advance();return}
   if(S.fb||S.view!=='session')return;
   if(act==='opt'){c.pick=+b.dataset.i;render();$(`.opt[data-i="${c.pick}"]`)?.focus({preventScroll:true});if(audible(c))say(c.opts[c.pick].t);return}
   if(act==='pair'){
@@ -777,12 +818,13 @@ document.addEventListener('click',e=>{
       if(l===r){
         c.done.push(l);
         // One slip still counts, but the card comes back sooner; two count as a miss
-        const n=c.miss[l]||0,res=n>1?'wrong':n?'almost':'right';S[res]++;grade(l,res);
+        const n=c.miss[l]||0,res=n>1?'wrong':n?'almost':'right';S[res]++;grade(l,res,false,'pair');
         if(res==='wrong'&&!S.missed.includes(l))S.missed.push(l);
         if(side==='l')say(speakOf(BY[l]));
       }else{c.miss[l]=(c.miss[l]||0)+1;c.bad={l,r}}
     }
     render();$(`.pair[data-side="${side}"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});return}
+  if(act==='eye'){c.by='eye';hush();render();return}
   if(act==='submit'){if(c.pick!=null)finish(c.opts[c.pick].ok?'right':'wrong');return}
   if(act==='tile'){c.placed.push(+b.dataset.i);render();return}
   if(act==='untile'){c.placed.splice(+b.dataset.i,1);render();return}
