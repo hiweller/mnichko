@@ -116,7 +116,7 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;padding:10px;border:1.5
 .month{background:light-dark(#0b4f2c,#7fe3ab)}.week{background:light-dark(#2f8f5b,#43b077)}.day{background:light-dark(#8ccaa5,#246b45)}.three{background:light-dark(#5bae80,#35895a)}.learning{background:light-dark(#a9b6c8,#66748a)}.tricky{background:light-dark(#d97a00,#f2a33c)}.none{background:var(--line)}
 .topic{padding:0;gap:0;overflow:hidden}.topic button{display:block;width:100%;border:0;background:none;text-align:left;padding:14px}.topic .go{flex:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}.topic .see{padding-top:0;min-height:44px}.topic u{font-size:14px;color:var(--acc);display:block;margin-top:2px}
 .topic small{font-size:14px;line-height:1.35;display:block}
-.wide{width:100%;margin-top:18px;min-height:52px}
+.over{display:block;margin:6px auto 0;min-height:44px;padding:0 12px;border:0;background:none;font:inherit;font-size:13px;color:var(--mute);text-decoration:underline}.wide{width:100%;margin-top:18px;min-height:52px}
 .top h2{margin:0;font-size:26px}h3{font-size:18px;margin:26px 0 4px;display:flex;align-items:center;gap:8px}.key{width:14px;height:14px;border-radius:4px;flex:none}
 .list{list-style:none;padding:0;margin:8px 0}.list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.list small{display:block;color:var(--mute);font-size:15px}.list b{font-size:19px}
 .done .list li{justify-content:center}
@@ -641,7 +641,7 @@ function cardHTML(c){
     const all=c.done.length===c.ids.length,ask={text:X('Match the pairs','Свържи двойките'),heard:X('Match each sound to its spelling','Свържи звука с написаното'),meant:X('Match each sound to its meaning','Свържи звука със значението')}[c.mode];
     const cell=(id,side,i)=>{const x=BY[id],done=c.done.includes(id),sel=c.sel&&c.sel.side===side&&c.sel.id===id,bad=c.bad&&c.bad[side]===id,sound=side==='l'&&c.mode!=='text',bg=side==='l'?c.mode==='text':c.mode==='heard';
       return `<button class="pair${done?' right':sel?' sel':bad?' miss':''}" data-act="pair" data-side="${side}" data-id="${esc(id)}" aria-pressed="${!!sel}" ${done?'disabled':''} ${sound?`aria-label="${X('Sound','Звук')} ${i+1}"`:bg?'':'lang="en"'}>${sound&&!done?ICON:esc(side==='l'||bg?speakOf(x):pairEn(x))}</button>`};
-    return `<p class="lab">${ask}</p><div class="pairs">${c.left.map((id,i)=>cell(id,'l',i)+cell(c.right[i],'r',i)).join('')}</div><p class="small" role="status">${all?'':c.bad?X('Not a pair. Have another go.','Не са двойка. Опитай пак.'):X('Tap one on the left and one on the right.','Докосни едно отляво и едно отдясно.')}</p>${all?'<button class="primary" data-act="next">Продължи</button>':''}`}
+    return `<p class="lab">${ask}</p><div class="pairs">${c.left.map((id,i)=>cell(id,'l',i)+cell(c.right[i],'r',i)).join('')}</div><p class="small" role="status">${all?'':c.bad?X('Not a pair. Have another go.','Не са двойка. Опитай пак.'):X('Tap one on the left and one on the right.','Докосни едно отляво и едно отдясно.')}</p>${all?'<button class="primary" data-act="next">Продължи</button>'+overBtn(c):''}`}
   case 'lsound':return `<p class="lab">${X('What sound does this letter make?','Какъв звук е тази буква?')}</p><div class="letter">${esc(c.show)}</div>${opts(c)}`;
   case 'lpick':return `<p class="lab">${X('Which letter makes this sound?','Коя буква е този звук?')}</p><div class="meet"><div class="big" lang="en">“${esc(snd(r))}”</div>${sp}</div>${opts(c)}`;
   case 'lword':return `<p class="lab">${X('What sound does the blue letter make here?','Какъв звук е синята буква тук?')}</p><div class="hand" style="${fs(c.font)}">${mark(c.ex,lower(r))}</div>${S.fb?`<p class="pron mid">${esc(c.ex)}: ${tr(c.ex)}</p>`:''}${opts(c)}`;
@@ -666,9 +666,9 @@ function cardHTML(c){
 }
 function sheetHTML(){
   const f=S.fb,c=S.q[S.pos],a=ans(c),letter=BY[c.id].type==='letter';
-  const title=f.peek&&f.res!=='wrong'?X('Correct, with a look-up','Вярно, с подсказка'):{right:X('Correct!','Вярно!'),almost:X('Almost! Counts as correct','Почти! Брои се за вярно'),wrong:X('Not quite','Не съвсем')}[f.res];
+  const title=f.peek&&f.res!=='wrong'?X('Correct, with a look-up','Вярно, с подсказка'):{right:c.over?X('Counted as right','Брои се за вярно'):X('Correct!','Вярно!'),almost:X('Almost! Counts as correct','Почти! Брои се за вярно'),wrong:X('Not quite','Не съвсем')}[f.res];
   const note=f.res==='wrong'?`<p class="ansen">${S.retry?X('It will come up again in a moment.','Ще се появи пак след малко.'):X('You’ll come back to this one at the end.','Ще се върнеш към нея накрая.')}</p>`:'';
-  return `<div class="sheet ${f.res}" role="status"><div class="wrap"><p class="res">${title}</p>${note}${f.diff?`<p class="diff">${f.diff}</p>`:''}<div class="ansline"><div><p class="ansbg">${letter?esc(a.bg):tap(a.bg)}</p>${letter?'':`<p class="pron">${tr(a.bg)}</p>`}<p class="ansen">${esc(a.en)}</p></div>${sayBtn()}</div><button class="primary" data-act="next">Продължи</button></div></div>`;
+  return `<div class="sheet ${f.res}" role="status"><div class="wrap"><p class="res">${title}</p>${note}${f.diff?`<p class="diff">${f.diff}</p>`:''}<div class="ansline"><div><p class="ansbg">${letter?esc(a.bg):tap(a.bg)}</p>${letter?'':`<p class="pron">${tr(a.bg)}</p>`}<p class="ansen">${esc(a.en)}</p></div>${sayBtn()}</div><button class="primary" data-act="next">Продължи</button>${overBtn(c)}</div></div>`;
 }
 
 // ---------- screens ----------
@@ -748,10 +748,27 @@ function retryMissed(){
 }
 function autoSay(){if(S.view!=='session')return;const c=S.q[S.pos];if(['meet','listen','dictate','lhear','lpick','gap'].includes(c.k)||(c.k==='spell'&&c.by==='ear'))say(speakText(c))}
 function advance(){S.pos++;S.fb=null;if(S.pos>=S.q.length)S.view='done';window.scrollTo(0,0);render();autoSay()}
+// "Count as right": for a question that was itself at fault, such as a bad recording.
+// Puts the card back as it was before the miss, then grades it as right.
+const snap=id=>({id,item:P.items[id]?JSON.stringify(P.items[id]):'',carry:P.carry.includes(id)});
+function override(){
+  const c=S.q[S.pos];if(!c?.undo?.length)return;
+  for(const u of c.undo){
+    if(u.item)P.items[u.id]=JSON.parse(u.item);else delete P.items[u.id];
+    if(!u.carry)P.carry=P.carry.filter(x=>x!==u.id);
+    S.missed=S.retry?S.missed:S.missed.filter(x=>x!==u.id);
+    if(!S.retry){S.wrong--;S.right++}
+    else if(S.fb&&S.q.length-1>S.pos&&S.q.at(-1).id===u.id)S.q.pop();
+    grade(u.id,'right',S.retry,c.k==='match'?'pair':groupOf(c.k,BY[u.id]));
+  }
+  c.undo=[];c.over=1;if(S.fb)S.fb={res:'right',peek:false,diff:''};render();
+}
+const overBtn=c=>c.undo?.length?`<button class="over" data-act="over">${X('Question at fault? Count as right','Грешка във въпроса? Брой за вярно')}</button>`:'';
 function finish(res){
   const c=S.q[S.pos],peek=!!c.peek;
   if(peek&&res==='right')res='almost';
   if(!S.retry)S[res]++;
+  if(res==='wrong')c.undo=[snap(c.id)];
   grade(c.id,res,S.retry,groupOf(c.k,BY[c.id]));
   if(res==='wrong'){
     if(S.retry)S.q.push({id:c.id,k:c.k});
@@ -808,6 +825,7 @@ document.addEventListener('click',e=>{
   if(act==='reset'){if(!armed){armed=true;b.textContent=X('Tap again to erase everything','Докосни пак, за да изтриеш всичко');return}armed=false;P=fresh();save();useOff();go('home',{msg:X('Progress reset.','Напредъкът е изтрит.')});return}
   if(act==='say'){if(c)say(speakText(c));return}
   if(act==='next'){if(c.k==='meet'&&!started(c.id)){P.items[c.id]=blankCard();save()}advance();return}
+  if(act==='over'&&S.view==='session'){override();return}
   if(S.fb||S.view!=='session')return;
   if(act==='opt'){c.pick=+b.dataset.i;render();$(`.opt[data-i="${c.pick}"]`)?.focus({preventScroll:true});if(audible(c))say(c.opts[c.pick].t);return}
   if(act==='pair'){
@@ -819,7 +837,7 @@ document.addEventListener('click',e=>{
       if(l===r){
         c.done.push(l);
         // One slip still counts, but the card comes back sooner; two count as a miss
-        const n=c.miss[l]||0,res=n>1?'wrong':n?'almost':'right';S[res]++;grade(l,res,false,'pair');
+        const n=c.miss[l]||0,res=n>1?'wrong':n?'almost':'right';S[res]++;if(res==='wrong')(c.undo??=[]).push(snap(l));grade(l,res,false,'pair');
         if(res==='wrong'&&!S.missed.includes(l))S.missed.push(l);
         if(side==='l')say(speakOf(BY[l]));
       }else{c.miss[l]=(c.miss[l]||0)+1;c.bad={l,r}}
